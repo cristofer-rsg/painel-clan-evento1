@@ -211,7 +211,6 @@ def main():
                 }
                 for tabela, valores in atualizacoes_por_tag.items():
                     db.table(tabela).update(valores).eq("player_tag", player_tag).execute()
-                db.table("clash_donation_totals").update({"player": nome_api}).eq("player_tag", player_tag).execute()
                 db.table("monthly_rankings").update({"player": nome_api}).eq("player", nome_cadastrado).execute()
                 db.table("device_sessions").update({"player_name": nome_api}).eq("player_name", nome_cadastrado).execute()
                 db.table("player_accounts").update({"player_name": nome_api}).eq("player_name", nome_cadastrado).execute()
