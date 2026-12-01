@@ -8,11 +8,28 @@ function number(value: number) {
   return new Intl.NumberFormat("pt-BR").format(value);
 }
 
+function getPreviousMonthKey(monthKey: string) {
+  const [year, month] = monthKey.split("-").map(Number);
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 export default async function HomePage() {
   const data = await getDashboardData();
-  const topThree = data.ranking.slice(0, 3);
+  const previousData = await getDashboardData(getPreviousMonthKey(data.monthKey));
+  if (data.connected && !previousData.connected) {
+    throw new Error(previousData.error ?? "Não foi possível validar os vencedores do mês anterior.");
+  }
+  const previousWinners = previousData.connected ? previousData.ranking.filter((player) => player.position <= 2) : [];
+  const winnerTags = new Set(previousWinners.map((player) => player.tag.trim().toUpperCase()).filter(Boolean));
+  const winnerNames = new Set(previousWinners.map((player) => player.player.trim().toLocaleLowerCase("pt-BR")));
+  const ranking = data.ranking
+    .filter((player) => !winnerTags.has(player.tag.trim().toUpperCase())
+      && !winnerNames.has(player.player.trim().toLocaleLowerCase("pt-BR")))
+    .map((player, index) => ({ ...player, position: index + 1 }));
+  const topThree = ranking.slice(0, 3);
   const metrics = [
-    { icon: "♛", label: "PONTOS DO LÍDER", value: number(data.leaderPoints), note: "No mês atual", tone: "gold" },
+    { icon: "♛", label: "PONTOS DO LÍDER", value: number(ranking[0]?.total ?? 0), note: "No mês atual", tone: "gold" },
     { icon: "♟", label: "JOGADORES ATIVOS", value: number(data.activePlayers), note: "Membros do clã", tone: "neutral" },
     { icon: "⚔", label: "GUERRAS", value: number(data.warRecords), note: "Registros no mês", tone: "neutral" },
     { icon: "▤", label: "ATIVIDADES", value: number(data.eventCount), note: "Eventos registrados", tone: "neutral" },
@@ -140,7 +157,7 @@ export default async function HomePage() {
             <div className="gh-v2-full-ranking-head" id="ranking-full"><div><small>CLASSIFICAÇÃO GERAL</small><h3>Todos os jogadores</h3></div><span>{data.monthLabel.toUpperCase()}</span></div>
             <section className="ranking-panel">
               <div className="ranking-head"><span>JOGADOR</span><span>PONTUAÇÃO</span></div>
-              {data.ranking.length ? <RankingList players={data.ranking} /> : <div className="empty-state"><span className="empty-icon">♜</span><b>{data.connected ? "Ainda não há jogadores cadastrados" : "Conectando os dados do clã"}</b><p>{data.connected ? "Os jogadores aparecerão aqui assim que estiverem cadastrados." : "O ranking será exibido quando a conexão com o Supabase estiver configurada."}</p></div>}
+              {data.ranking.length ? <RankingList players={ranking} /> : <div className="empty-state"><span className="empty-icon">♜</span><b>{data.connected ? "Ainda não há jogadores cadastrados" : "Conectando os dados do clã"}</b><p>{data.connected ? "Os jogadores aparecerão aqui assim que estiverem cadastrados." : "O ranking será exibido quando a conexão com o Supabase estiver configurada."}</p></div>}
             </section>
           </section>
 
