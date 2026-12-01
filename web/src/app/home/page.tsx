@@ -116,7 +116,7 @@ export default async function HomePage() {
                 <div className="gh-leader-qr"><img src="/leader-friend-qr.png" alt="QR Code para adicionar o líder do clã como amigo" /></div>
                 <div className="gh-leader-copy">
                   <small>ADICIONE O LÍDER AOS AMIGOS</small>
-                  <strong>ˡⁱᵈᵉʳ░L░I░L░I░A░S</strong>
+                  <strong>ˡⁱᵈᵉʳ✪ᴳᴴ░Ѵ░Ө░Ӿ░</strong>
                   <span>Leia o QR ou toque no botão.</span>
                   <div className="gh-leader-buttons"><a className="gh-reward-button gh-clash-button" href="https://link.clashofclans.com/?action=OpenSCID&p=84-546b40e0-6315-4ad3-a43a-34a9cac4bdfb" target="_blank" rel="noopener noreferrer">Adicionar aos amigos <b>↗</b></a><a className="gh-reward-button gh-whatsapp-button" href="https://chat.whatsapp.com/L8S4ivyohzF8DQQCU0SFUI?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer"><span>◉</span> WhatsApp <b>↗</b></a></div>
                 </div>
