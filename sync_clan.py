@@ -194,14 +194,26 @@ def main():
                 db.table("players").update(atualizacao).eq("name", nome_cadastrado).execute()
 
             if normalizar(nome_cadastrado) != normalizar(nome_api):
-                # Propaga a identidade atual para todas as telas que mantêm nomes
-                # desnormalizados. Eventos e snapshots antigos continuam com seus
-                # valores numéricos; somente o rótulo do jogador é atualizado.
-                db.table("events").update({"player": nome_api}).eq("player", nome_cadastrado).execute()
-                db.table("player_monthly_stats").update({"player": nome_api}).eq("player_tag", player_tag).execute()
+                # A FK de players.name propaga o nome automaticamente para events
+                # e raid_point_awards. As demais tabelas mantêm cópias por tag.
+                atualizacoes_por_tag = {
+                    "player_monthly_stats": {"player": nome_api},
+                    "player_monthly_stat_sources": {"player": nome_api},
+                    "clash_donation_totals": {"player": nome_api},
+                    "clash_games_tracking": {"player": nome_api},
+                    "clash_games_observer": {"player": nome_api},
+                    "capital_gold_sync_state": {"player": nome_api},
+                    "capital_gold_sync_snapshots": {"player": nome_api},
+                    "clan_member_entries": {"player_name": nome_api},
+                    "clan_member_entry_history": {"player_name": nome_api},
+                    "clan_membership_periods": {"player_name": nome_api},
+                    "clan_war_preferences": {"player_name": nome_api},
+                }
+                for tabela, valores in atualizacoes_por_tag.items():
+                    db.table(tabela).update(valores).eq("player_tag", player_tag).execute()
                 db.table("monthly_rankings").update({"player": nome_api}).eq("player", nome_cadastrado).execute()
-                db.table("clan_member_entry_history").update({"player_name": nome_api}).eq("player_tag", player_tag).execute()
-                db.table("clan_membership_periods").update({"player_name": nome_api}).eq("player_tag", player_tag).execute()
+                db.table("device_sessions").update({"player_name": nome_api}).eq("player_name", nome_cadastrado).execute()
+                db.table("player_accounts").update({"player_name": nome_api}).eq("player_name", nome_cadastrado).execute()
                 nomes_divergentes += 1
             if estava_ativo:
                 atualizados += 1
