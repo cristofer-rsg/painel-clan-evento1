@@ -185,7 +185,7 @@ def main():
             nome_cadastrado = existente["name"]
             tag_antiga = existente.get("player_tag")
             estava_ativo = bool(existente.get("active"))
-            atualizacao = {"player_tag": player_tag, "active": True, "role": membro["role"]}
+            atualizacao = {"name": nome_api, "player_tag": player_tag, "active": True, "role": membro["role"]}
             if player_tag in tags_novos_ingressantes:
                 atualizacao["whatsapp"] = "Sim"
             if tag_antiga:
@@ -194,6 +194,14 @@ def main():
                 db.table("players").update(atualizacao).eq("name", nome_cadastrado).execute()
 
             if normalizar(nome_cadastrado) != normalizar(nome_api):
+                # Propaga a identidade atual para todas as telas que mantêm nomes
+                # desnormalizados. Eventos e snapshots antigos continuam com seus
+                # valores numéricos; somente o rótulo do jogador é atualizado.
+                db.table("events").update({"player": nome_api}).eq("player", nome_cadastrado).execute()
+                db.table("player_monthly_stats").update({"player": nome_api}).eq("player_tag", player_tag).execute()
+                db.table("monthly_rankings").update({"player": nome_api}).eq("player", nome_cadastrado).execute()
+                db.table("clan_member_entry_history").update({"player_name": nome_api}).eq("player_tag", player_tag).execute()
+                db.table("clan_membership_periods").update({"player_name": nome_api}).eq("player_tag", player_tag).execute()
                 nomes_divergentes += 1
             if estava_ativo:
                 atualizados += 1
