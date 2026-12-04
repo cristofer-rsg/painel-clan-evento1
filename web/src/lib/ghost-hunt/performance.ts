@@ -11,7 +11,7 @@ export type PerformanceRow = {
   wars: number; league: number; raid: number; donations: number; games: number; capital: number;
   warsPoints: number; leaguePoints: number; raidPoints: number; donationsPoints: number; gamesPoints: number; capitalPoints: number;
   warsPercent: number; leaguePercent: number; raidPercent: number; donationsPercent: number; gamesPercent: number; capitalPercent: number;
-  totalPoints: number; index: number; penalties: number; active: boolean;
+  totalPoints: number; index: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; active: boolean;
   lastWarAttacks: number | null; lastLeagueAttacks: number | null; lastRaidAttacks: number | null;
 };
 export type PerformanceData = {
@@ -88,16 +88,20 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       .gte("created_at", start.toISOString()).lt("created_at", end.toISOString()));
     const byTag = new Map(stats.filter(row => row.player_tag).map(row => [String(row.player_tag).trim().toUpperCase(), row]));
     const byName = new Map(stats.filter(row => row.player).map(row => [String(row.player).trim().toLocaleLowerCase("pt-BR"), row]));
-    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number }>();
+    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number }>();
     for (const event of events) {
       const key = (event.player || "").trim().toLocaleLowerCase("pt-BR");
       if (!key) continue;
-      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0 };
+      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0 };
       const points = Number(event.points || 0);
       const category = (event.category || "").trim().toLocaleLowerCase("pt-BR");
       const activity = (event.activity || "").trim();
       if (points < 0) {
-        bucket.penalties += Math.abs(points);
+        const penalty = Math.abs(points);
+        bucket.penalties += penalty;
+        if (category === "guerras") bucket.warsPenalties += penalty;
+        else if (category === "liga dos clãs") bucket.leaguePenalties += penalty;
+        else bucket.otherPenalties += penalty;
       } else if (category === "guerras") {
         bucket.wars += points;
         if (/^Fez [1-3] estrela/i.test(activity)) bucket.warAttacks += 1;
@@ -123,7 +127,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const statByTag = player.player_tag ? byTag.get(player.player_tag.trim().toUpperCase()) : undefined;
       const statByName = byName.get(key);
       const stat = statByTag || statByName;
-      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0 };
+      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0 };
       const recordedDonations = Number(stat?.donations || 0);
       const donations = useManualDonationFallback && recordedDonations <= 0 ? raw.donationsEvents : recordedDonations;
       const games = Math.max(Number(statByTag?.clan_games_points || 0), Number(statByName?.clan_games_points || 0), raw.gamesEvents);
@@ -148,7 +152,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         warsPercent: Math.round(warsPoints / 200 * 100), leaguePercent: Math.round(leaguePoints / 200 * 100),
         raidPercent: Math.round(raidPoints / 150 * 100), donationsPercent: Math.round(donationsPoints / 150 * 100),
         gamesPercent: Math.round(gamesPoints / 100 * 100), capitalPercent: Math.round(capitalPoints / 200 * 100),
-        totalPoints, index, penalties: scoring.penalties, active: player.active !== false, position: 0,
+        totalPoints, index, penalties: scoring.penalties, warsPenalties: raw.warsPenalties, leaguePenalties: raw.leaguePenalties, otherPenalties: raw.otherPenalties, active: player.active !== false, position: 0,
       };
     });
     const totals = {

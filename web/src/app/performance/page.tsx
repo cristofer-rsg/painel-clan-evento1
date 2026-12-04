@@ -153,7 +153,9 @@ export default async function PerformancePage({ searchParams }: Props) {
                   <strong className="performance-player-stat-tile"><b>{fmt(row[metric.key])}</b><small>{metric.key === "wars" || metric.key === "league" || metric.key === "raid" ? "Ataques" : metric.key === "donations" ? "Tropas" : metric.key === "capital" ? "Moedas" : "Pontos"}</small></strong>
                 </div>)}
               </div>
-              {row.penalties > 0 && <small className="performance-status penalty">Penalidades: −{fmt(row.penalties)} pontos</small>}
+              {row.warsPenalties > 0 && <small className="performance-status penalty">Penalidades — Guerras: −{fmt(row.warsPenalties)} pontos</small>}
+              {row.leaguePenalties > 0 && <small className="performance-status penalty">Penalidades — Liga: −{fmt(row.leaguePenalties)} pontos</small>}
+              {row.otherPenalties > 0 && <small className="performance-status penalty">Outras penalidades: −{fmt(row.otherPenalties)} pontos</small>}
               <small className="performance-status active">ATIVO</small>
             </>}
           </article>;
