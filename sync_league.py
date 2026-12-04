@@ -150,8 +150,17 @@ def make_war_events(war, players_by_tag):
     month_key = datetime.strptime(war_time[:15], "%Y%m%dT%H%M%S").replace(
         tzinfo=timezone.utc
     ).astimezone(TZ).strftime("%Y-%m")
+    def normalize_tag(value):
+        return str(value).strip().upper() if value else None
+
+    def normalize_map_position(value):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
     enemy_positions = {
-        m.get("tag"): m.get("mapPosition")
+        normalize_tag(m.get("tag")): normalize_map_position(m.get("mapPosition"))
         for m in enemy_clan.get("members") or [] if m.get("tag")
     }
     events, stat_sources = [], []
@@ -191,12 +200,18 @@ def make_war_events(war, players_by_tag):
                 add(f"attack:{order}:stars",
                     f"Conquistou {stars} estrela(s) no ataque {order} (+{stars})",
                     stars)
-            defender_tag = attack.get("defenderTag")
-            if (member.get("mapPosition") is not None and
-                    enemy_positions.get(defender_tag) == member.get("mapPosition")):
+            defender_tag = normalize_tag(attack.get("defenderTag"))
+            own_position = normalize_map_position(member.get("mapPosition"))
+            defender_position = enemy_positions.get(defender_tag)
+            if own_position is not None and defender_position == own_position:
                 add(f"mirror:{order}",
                     f"Acertou o espelho no ataque {order} (+5)", 5)
-            elif defender_tag and enemy_positions.get(defender_tag) is not None and member.get("mapPosition") is not None:
+            elif defender_position is not None and own_position is not None:
+                print(
+                    f"Liga fora do espelho: {name} ({tag}) posição={own_position}; "
+                    f"alvo={defender_tag} posição_adversária={defender_position}; "
+                    f"ataque_order={order}"
+                )
                 add(f"penalty:off-mirror:{order}",
                     "Penalidade: atacou fora do espelho na Liga (−5)", -5)
     return events, stat_sources
