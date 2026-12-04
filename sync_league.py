@@ -207,6 +207,7 @@ def make_war_events(war, players_by_tag):
                 add(f"mirror:{order}",
                     f"Acertou o espelho no ataque {order} (+5)", 5)
             elif defender_position is not None and own_position is not None:
+                # A API não confirma autorização; registrar somente para auditoria.
                 print(
                     f"Alerta informativo — ataque fora do espelho: {name} ({tag}) "
                     f"posição={own_position}; alvo={defender_tag} "
