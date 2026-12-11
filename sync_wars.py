@@ -29,6 +29,8 @@ def api_get(path, token):
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
             "User-Agent": "GhostHunt-WarSync/1.0",
+            "Cache-Control": "no-cache, no-store, max-age=0",
+            "Pragma": "no-cache",
         },
     )
     try:
@@ -493,6 +495,20 @@ def main():
     # Estatística mensal: uma origem por jogador e guerra. A mesma chave
     # é atualizada nas próximas execuções, sem somar ataques em duplicidade.
     month_key = war_started.astimezone(TZ).strftime("%Y-%m")
+    # Ataques de guerra são cumulativos: uma resposta temporariamente
+    # incompleta da API/proxy nunca pode reduzir a contagem já confirmada.
+    existing_sources_result = (
+        db.table("player_monthly_stat_sources")
+        .select("source_key,player_tag,war_attacks")
+        .like("source_key", f"war:{war_key}:%")
+        .execute()
+    )
+    existing_attacks_by_tag = {
+        (row.get("player_tag") or "").strip().upper(): int(row.get("war_attacks") or 0)
+        for row in (existing_sources_result.data or [])
+        if row.get("player_tag")
+    }
+
     stat_sources = []
 
     for member in (war.get("clan") or {}).get("members") or []:
@@ -506,7 +522,10 @@ def main():
             "source_key": f"war:{war_key}:{player_tag}",
             "player_tag": player_tag,
             "player": player["name"],
-            "war_attacks": len(member.get("attacks") or []),
+            "war_attacks": max(
+                len(member.get("attacks") or []),
+                existing_attacks_by_tag.get(player_tag.strip().upper(), 0),
+            ),
             "league_attacks": 0,
             "raid_attacks": 0,
         })
