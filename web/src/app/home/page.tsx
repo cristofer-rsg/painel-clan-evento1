@@ -57,6 +57,7 @@ export default async function HomePage() {
           <a className="nav-item active" href="/ghosthunt"><span className="nav-icon">⌂</span><span>Início</span><span className="active-bar" /></a>
           <a className="nav-item" href="/ghosthunt/ranking"><span className="nav-icon">♛</span><span>Ranking</span></a>
           <a className="nav-item" href="/ghosthunt/performance"><span className="nav-icon">◈</span><span>Desempenho</span></a>
+          <a className="nav-item" href="/ghosthunt/convocacao"><span className="nav-icon">⚔</span><span>Convocação para guerra</span></a>
           <a className="nav-item" href="/ghosthunt/history"><span className="nav-icon">▤</span><span>Histórico</span></a>
           <div className="side-divider" />
           <div className="side-label">ADMINISTRAÇÃO</div>
