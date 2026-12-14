@@ -9,6 +9,7 @@ const appRouteRoots = [
   "/admin",
   "/login",
   "/player",
+  "/convocacao",
   "/api",
 ];
 

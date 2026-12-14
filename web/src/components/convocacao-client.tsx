@@ -1,0 +1,187 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+
+type Player = { name: string; player_tag: string };
+type ResponseType = "yes" | "no" | "reserve";
+type ResponseEntry = { player_name: string; player_tag: string | null; response: ResponseType; updated_at: string };
+type Callup = {
+  id: string;
+  title: string;
+  status: "open" | "closed";
+  deadline_at: string;
+  created_at: string;
+  closed_at: string | null;
+  counts: { yes: number; no: number; reserve: number; total: number; notResponded: number | null };
+  myResponse: ResponseType | null;
+  responses?: ResponseEntry[];
+};
+type ApiData = { isAdmin: boolean; players: Player[]; callups: Callup[] };
+
+const responseLabels: Record<ResponseType, string> = {
+  yes: "Sim, quero participar",
+  no: "Não vou participar",
+  reserve: "Talvez / Reserva",
+};
+
+function localDateTime(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+}
+
+export default function ConvocacaoClient() {
+  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], callups: [] });
+  const [selectedTag, setSelectedTag] = useState("");
+  const [title, setTitle] = useState("Próxima guerra");
+  const [deadline, setDeadline] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState("");
+
+  const refresh = useCallback(async (tag = selectedTag) => {
+    const query = tag ? `?tag=${encodeURIComponent(tag)}` : "";
+    const response = await fetch(`/api/war-callups${query}`, { cache: "no-store" });
+    if (!response.ok) throw new Error("Não foi possível atualizar as convocações.");
+    const result = await response.json() as ApiData;
+    setData(result);
+  }, [selectedTag]);
+
+  useEffect(() => {
+    refresh().catch(() => setMessage("Não foi possível carregar os dados. Tente novamente."))
+      .finally(() => setLoading(false));
+  }, [refresh]);
+
+  const selectedPlayer = useMemo(
+    () => data.players.find((player) => player.player_tag === selectedTag),
+    [data.players, selectedTag],
+  );
+
+  async function createCallup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy("create");
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callups", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, deadline_at: new Date(deadline).toISOString() }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível abrir a convocação.");
+      setMessage("Convocação aberta.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao abrir convocação.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function respond(callupId: string, responseValue: ResponseType) {
+    if (!selectedTag) {
+      setMessage("Selecione seu jogador antes de responder.");
+      return;
+    }
+    setBusy(callupId);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/war-callups/${callupId}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "respond", player_tag: selectedTag, response: responseValue }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível registrar a resposta.");
+      setMessage("Resposta registrada. Você pode alterá-la enquanto a convocação estiver aberta.");
+      await refresh(selectedTag);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao registrar resposta.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function closeCallup(callupId: string) {
+    setBusy(callupId);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/war-callups/${callupId}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "close" }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível encerrar a convocação.");
+      setMessage("Convocação encerrada.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao encerrar convocação.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <main className="callup-shell">
+      <header className="callup-header">
+        <Link href="/ghosthunt" className="callup-brand"><span>GH</span><b>GHOST HUNT</b></Link>
+        <Link href="/ghosthunt" className="callup-back">Voltar ao clã</Link>
+      </header>
+      <section className="callup-content">
+        <div className="callup-heading"><span>ORGANIZAÇÃO DO CLÃ</span><h1>Convocação para <em>guerra</em></h1><p>Informe sua disponibilidade para a próxima guerra do clã.</p></div>
+
+        {data.isAdmin && <section className="callup-admin-panel">
+          <div><span className="callup-kicker">LIDERANÇA</span><h2>Abrir convocação</h2></div>
+          <form onSubmit={createCallup}>
+            <label>Título<input value={title} onChange={(event) => setTitle(event.target.value)} minLength={3} maxLength={100} required /></label>
+            <label>Prazo para responder<input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} required /></label>
+            <button type="submit" disabled={busy === "create" || !deadline}>{busy === "create" ? "Abrindo..." : "Abrir convocação"}</button>
+          </form>
+        </section>}
+
+        <section className="callup-player-select">
+          <label htmlFor="callup-player">Identifique seu jogador</label>
+          <select id="callup-player" value={selectedTag} onChange={(event) => {
+            setSelectedTag(event.target.value);
+            refresh(event.target.value).catch(() => setMessage("Não foi possível carregar sua resposta."));
+          }}>
+            <option value="">Selecione seu nome na lista</option>
+            {data.players.map((player) => <option value={player.player_tag} key={player.player_tag}>{player.name} · {player.player_tag}</option>)}
+          </select>
+          <small>O sistema aceita uma resposta por tag em cada convocação. Se responder novamente, sua escolha anterior será atualizada.</small>
+          {selectedPlayer && <span className="callup-selected">Jogador selecionado: {selectedPlayer.name}</span>}
+        </section>
+
+        {message && <p className="callup-message" role="status">{message}</p>}
+        {loading ? <p className="callup-empty">Carregando convocações...</p> : data.callups.length === 0 ? (
+          <p className="callup-empty">Ainda não há convocações abertas ou registradas.</p>
+        ) : <section className="callup-list">
+          {data.callups.map((callup) => <article className="callup-card" key={callup.id}>
+            <div className="callup-card-head"><div><span className={callup.status === "open" ? "callup-status open" : "callup-status"}>{callup.status === "open" ? "ABERTA" : "ENCERRADA"}</span><h2>{callup.title}</h2><small>{callup.status === "open" ? "Responder até" : "Prazo"}: {localDateTime(callup.deadline_at)}</small></div></div>
+            <div className="callup-counts">
+              <div className="yes"><b>{callup.counts.yes}</b><span>Confirmados</span></div>
+              <div className="no"><b>{callup.counts.no}</b><span>Não participarão</span></div>
+              <div className="reserve"><b>{callup.counts.reserve}</b><span>Reservas</span></div>
+              {data.isAdmin && <div className="pending"><b>{callup.counts.notResponded ?? 0}</b><span>Sem resposta</span></div>}
+            </div>
+            {callup.status === "open" && <div className="callup-response-area">
+              <span>{callup.myResponse ? `Sua resposta atual: ${responseLabels[callup.myResponse]}` : "Selecione uma opção para responder:"}</span>
+              <div className="callup-response-buttons">
+                <button className="yes" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
+                <button className="no" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
+                <button className="reserve" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
+              </div>
+            </div>}
+            {data.isAdmin && <details className="callup-admin-details">
+              <summary>Ver respostas ({callup.counts.total})</summary>
+              <div className="callup-response-list">
+                {(callup.responses ?? []).map((entry) => <div key={entry.player_tag ?? entry.player_name}><span>{entry.player_name}</span><b className={entry.response}>{responseLabels[entry.response]}</b></div>)}
+                {callup.counts.total === 0 && <small>Nenhuma resposta registrada.</small>}
+              </div>
+              {callup.status === "open" && <button className="callup-close" disabled={busy === callup.id} onClick={() => closeCallup(callup.id)}>Encerrar convocação</button>}
+            </details>}
+          </article>)}
+        </section>}
+        <p className="callup-security-note">Controle de voto por tag do jogador. O IP é armazenado apenas como hash para auditoria, sem bloquear jogadores que compartilham a mesma rede.</p>
+      </section>
+    </main>
+  );
+}
