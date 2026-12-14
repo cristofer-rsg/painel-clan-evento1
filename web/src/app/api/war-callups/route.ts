@@ -61,6 +61,12 @@ export async function GET(request: NextRequest) {
     const normalizedTag = tagParam ? normalizeTag(tagParam) : null;
     const db = createSupabaseAdmin();
 
+    const now = new Date().toISOString();
+    const { error: expiryError } = await db.from("war_callups")
+      .update({ status: "closed", closed_at: now })
+      .eq("status", "open").lte("deadline_at", now);
+    if (expiryError) throw expiryError;
+
     const [callupsResult, playersResult] = await Promise.all([
       db.from("war_callups")
         .select("id,title,war_type,status,deadline_at,created_at,closed_at")
