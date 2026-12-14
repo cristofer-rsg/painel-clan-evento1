@@ -131,7 +131,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const { data, error } = await createSupabaseAdmin().from("war_callups")
-      .insert({ title, war_type: "normal", status: "open", deadline_at: deadlineAt.toISOString() })
+      .insert({ title, war_type: "normal", status: "open", deadline_at: deadlineAt.toISOString(), created_by: "admin" })
       .select("id,title,war_type,status,deadline_at,created_at,closed_at").single();
     if (error) throw error;
     return NextResponse.json({ callup: data }, { status: 201 });
