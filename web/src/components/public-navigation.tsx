@@ -9,6 +9,7 @@ const items = [
   { href: "/ghosthunt/performance", activePath: "/ghosthunt/performance", icon: "◈", label: "Desempenho" },
   { href: "/ghosthunt/tempo-de-cla", activePath: "/ghosthunt/tempo-de-cla", icon: "◷", label: "Tempo de Clã" },
   { href: "/ghosthunt/rules", activePath: "/ghosthunt/rules", icon: "⚖", label: "Regras" },
+  { href: "/ghosthunt/convocacao", activePath: "/ghosthunt/convocacao", icon: "⚔", label: "Convocação" },
 ];
 
 export default function PublicNavigation() {
