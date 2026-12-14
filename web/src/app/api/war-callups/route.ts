@@ -1,0 +1,135 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
+
+export const dynamic = "force-dynamic";
+
+type PlayerRow = { name: string; player_tag: string; active: boolean | null };
+type CallupRow = {
+  id: string;
+  title: string;
+  war_type: string;
+  status: "open" | "closed";
+  deadline_at: string;
+  created_at: string;
+  closed_at: string | null;
+};
+type ResponseRow = {
+  callup_id: string;
+  player_name: string;
+  player_tag: string | null;
+  response: "yes" | "no" | "reserve";
+  updated_at: string;
+};
+
+function errorResponse(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+async function readBody(request: NextRequest): Promise<Record<string, unknown> | null> {
+  try {
+    const value: unknown = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function isAdmin(request: NextRequest) {
+  return isAdminSessionValid(request.cookies.get(adminSessionCookie.name)?.value);
+}
+
+function normalizeTag(value: string) {
+  return value.trim().toUpperCase().replace(/^([^#])/, "#$1");
+}
+
+function hashIp(request: NextRequest): string | null {
+  const secret = process.env.GHOST_HUNT_SESSION_SECRET;
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || request.headers.get("x-real-ip")?.trim();
+  if (!secret || !ip) return null;
+  const { createHmac } = require("node:crypto") as typeof import("node:crypto");
+  return createHmac("sha256", secret).update(ip).digest("hex");
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const admin = await isAdmin(request);
+    const tagParam = request.nextUrl.searchParams.get("tag");
+    const normalizedTag = tagParam ? normalizeTag(tagParam) : null;
+    const db = createSupabaseAdmin();
+
+    const [callupsResult, playersResult] = await Promise.all([
+      db.from("war_callups")
+        .select("id,title,war_type,status,deadline_at,created_at,closed_at")
+        .order("created_at", { ascending: false }).limit(30),
+      db.from("players").select("name,player_tag,active")
+        .eq("active", true).not("player_tag", "is", null).order("name", { ascending: true }),
+    ]);
+    if (callupsResult.error || playersResult.error) throw new Error("Database query failed");
+
+    const callups = (callupsResult.data ?? []) as CallupRow[];
+    const players = (playersResult.data ?? []) as PlayerRow[];
+    const ids = callups.map((item) => item.id);
+    let responses: ResponseRow[] = [];
+    if (ids.length) {
+      const { data, error } = await db.from("war_callup_responses")
+        .select("callup_id,player_name,player_tag,response,updated_at")
+        .in("callup_id", ids);
+      if (error) throw error;
+      responses = (data ?? []) as ResponseRow[];
+    }
+
+    const validPlayer = normalizedTag
+      ? players.find((player) => player.player_tag.trim().toUpperCase() === normalizedTag)
+      : null;
+
+    return NextResponse.json({
+      isAdmin: admin,
+      players: players.map(({ name, player_tag }) => ({ name, player_tag })),
+      callups: callups.map((callup) => {
+        const entries = responses.filter((entry) => entry.callup_id === callup.id);
+        const myResponse = validPlayer
+          ? entries.find((entry) => entry.player_tag?.trim().toUpperCase() === normalizedTag)?.response ?? null
+          : null;
+        return {
+          ...callup,
+          counts: {
+            yes: entries.filter((entry) => entry.response === "yes").length,
+            no: entries.filter((entry) => entry.response === "no").length,
+            reserve: entries.filter((entry) => entry.response === "reserve").length,
+            total: entries.length,
+            notResponded: admin ? Math.max(0, players.length - entries.length) : null,
+          },
+          myResponse,
+          responses: admin ? entries : undefined,
+        };
+      }),
+    });
+  } catch {
+    return errorResponse("Não foi possível carregar as convocações.", 500);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!(await isAdmin(request))) return errorResponse("Não autorizado.", 401);
+  const body = await readBody(request);
+  const title = typeof body?.title === "string" ? body.title.trim() : "";
+  const deadlineAt = typeof body?.deadline_at === "string" ? new Date(body.deadline_at) : null;
+  if (title.length < 3 || title.length > 100) return errorResponse("O título deve ter entre 3 e 100 caracteres.", 400);
+  if (!deadlineAt || Number.isNaN(deadlineAt.getTime()) || deadlineAt.getTime() <= Date.now()) {
+    return errorResponse("Informe um prazo futuro válido.", 400);
+  }
+
+  try {
+    const { data, error } = await createSupabaseAdmin().from("war_callups")
+      .insert({ title, war_type: "normal", status: "open", deadline_at: deadlineAt.toISOString() })
+      .select("id,title,war_type,status,deadline_at,created_at,closed_at").single();
+    if (error) throw error;
+    return NextResponse.json({ callup: data }, { status: 201 });
+  } catch {
+    return errorResponse("Não foi possível abrir a convocação.", 500);
+  }
+}
