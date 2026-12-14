@@ -17,6 +17,7 @@ const items = [
   { href: "/performance", icon: "◈", label: "Desempenho" },
   { href: "/tempo-de-cla", icon: "◷", label: "Tempo de Clã" },
   { href: "/rules", icon: "⚖", label: "Regras" },
+  { href: "/convocacao", icon: "⚔", label: "Convocação" },
 ];
 
 export default function BottomNavigation() {
