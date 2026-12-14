@@ -1,1 +1,97 @@
 .callup-shell{min-height:100vh;background:radial-gradient(ellipse at 80% 0%,#293b572e,transparent 42%),#071222;color:#eef3fa;padding-bottom:36px}.callup-header{height:70px;padding:0 max(20px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff16;background:#09182a}.callup-brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.12em}.callup-brand span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #d9ad55;border-radius:10px;color:#f1d18a;font-weight:900}.callup-back{color:#d9bd83;font-size:12px;font-weight:700}.callup-content{width:min(900px,calc(100% - 32px));margin:34px auto}.callup-heading{margin-bottom:26px}.callup-heading>span,.callup-kicker{color:#d9ad55;font-size:10px;font-weight:900;letter-spacing:.16em}.callup-heading h1{margin:8px 0;font:800 clamp(32px,7vw,48px)/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}.callup-heading h1 em{color:#e5c47e;font-style:normal}.callup-heading p{color:#91a4bd;font-size:13px}.callup-admin-panel,.callup-player-select,.callup-card{padding:20px;border:1px solid #263d59;border-radius:16px;background:linear-gradient(145deg,#10223a,#0b192b);box-shadow:0 12px 35px #0002}.callup-admin-panel{margin-bottom:18px}.callup-admin-panel h2{margin:6px 0 16px;font:700 22px 'Barlow Condensed'}.callup-admin-panel form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}.callup-admin-panel label,.callup-player-select label{display:grid;gap:7px;color:#c4d0df;font-size:11px;font-weight:700}.callup-admin-panel input,.callup-player-select select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #344b67;border-radius:9px;background:#071526;color:#f2f5fa;color-scheme:dark}.callup-admin-panel button,.callup-response-buttons button,.callup-close{min-height:42px;padding:0 16px;border:1px solid #c69a4b;border-radius:9px;background:linear-gradient(145deg,#f1d18a,#b98227);color:#21180a;font-size:11px;font-weight:900;cursor:pointer}.callup-admin-panel button:disabled,.callup-response-buttons button:disabled,.callup-close:disabled{opacity:.45;cursor:not-allowed}.callup-player-select{display:grid;gap:9px;margin-bottom:20px}.callup-player-select small,.callup-security-note{color:#8fa3bb;font-size:10px;line-height:1.55}.callup-selected{color:#9bd6a5;font-size:11px;font-weight:700}.callup-message{padding:12px 14px;border:1px solid #537c5b;border-radius:10px;background:#183322;color:#b8e5bf;font-size:12px}.callup-list{display:grid;gap:14px}.callup-card{padding:18px}.callup-status{display:inline-flex;padding:5px 8px;border:1px solid #6b7789;border-radius:6px;color:#b9c4d1;font-size:9px;font-weight:900;letter-spacing:.1em}.callup-status.open{border-color:#39865a;background:#102d20;color:#9bd6a5}.callup-card h2{margin:9px 0 5px;font:700 24px 'Barlow Condensed'}.callup-card-head small{color:#91a4bd;font-size:10px}.callup-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}.callup-counts>div{display:grid;gap:4px;padding:11px;border:1px solid #ffffff12;border-radius:10px;background:#071526}.callup-counts b{font:700 25px 'Barlow Condensed'}.callup-counts span{color:#91a4bd;font-size:9px}.callup-counts .yes b,.callup-response-list b.yes{color:#9bd6a5}.callup-counts .no b,.callup-response-list b.no{color:#ffaaa8}.callup-counts .reserve b,.callup-response-list b.reserve{color:#f1d18a}.callup-counts .pending b{color:#9bcfff}.callup-response-area{padding-top:14px;border-top:1px solid #ffffff16}.callup-response-area>span{color:#c3d0df;font-size:11px}.callup-response-buttons{display:flex;gap:8px;margin-top:10px}.callup-response-buttons button{flex:1}.callup-response-buttons .yes{border-color:#39865a;background:#153d2b;color:#a9e3b7}.callup-response-buttons .no{border-color:#a64a4a;background:#482323;color:#ffb1ae}.callup-response-buttons .reserve{border-color:#a98447;background:#392d18;color:#f1d18a}.callup-admin-details{margin-top:15px;padding-top:12px;border-top:1px solid #ffffff16}.callup-admin-details summary{color:#d9bd83;font-size:11px;font-weight:800;cursor:pointer}.callup-response-list{display:grid;gap:7px;margin:12px 0}.callup-response-list>div{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:#071526;font-size:11px}.callup-response-list b{font-size:10px;text-align:right}.callup-close{min-height:36px;background:#451f22;border-color:#a64a4a;color:#ffb1ae}.callup-empty{padding:25px;text-align:center;color:#91a4bd;font-size:12px}.callup-security-note{margin-top:18px;text-align:center}@media(max-width:680px){.callup-admin-panel form{grid-template-columns:1fr}.callup-admin-panel button{width:100%}.callup-content{margin:24px auto}.callup-admin-panel,.callup-player-select,.callup-card{padding:15px}.callup-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.callup-response-buttons{flex-wrap:wrap}.callup-response-buttons button{min-width:28%}.callup-response-list>div{align-items:flex-start;flex-direction:column;gap:4px}.callup-response-list b{text-align:left}}
+
+
+/* Ghost Hunt — Convocação no padrão Black / Gold / Bronze. */
+.callup-shell{
+  background:radial-gradient(ellipse at 80% 0%,#b27e2d18,transparent 42%),#100f0d;
+  color:#fff7e8;
+}
+.callup-header{
+  border-bottom-color:rgba(214,166,76,.2);
+  background:rgba(16,15,13,.96);
+}
+.callup-brand span{
+  border-color:#d6a64c;
+  color:#f5d995;
+  background:linear-gradient(145deg,#382b19,#17130e);
+}
+.callup-back{color:#e7bd69}
+.callup-heading>span,.callup-kicker{color:#d6a64c}
+.callup-heading h1 em{color:#f0ca78}
+.callup-heading p{color:#b7a78a}
+.callup-admin-panel,.callup-player-select,.callup-card{
+  border-color:rgba(184,135,62,.38);
+  background:linear-gradient(145deg,#292219,#17130f);
+  box-shadow:0 12px 35px #0005,inset 0 1px #ffffff0b;
+}
+.callup-admin-panel h2,.callup-card h2{color:#fff7e8}
+.callup-admin-panel label,.callup-player-select label{color:#d6c6a7}
+.callup-admin-panel input,.callup-player-select select{
+  border-color:#69502f;
+  background:#15120e;
+  color:#fff7e8;
+}
+.callup-admin-panel input:focus,.callup-player-select select:focus{
+  border-color:#d6a64c;
+  outline:none;
+  box-shadow:0 0 0 3px #d6a64c22;
+}
+.callup-admin-panel button{
+  border-color:#f0ca78;
+  background:linear-gradient(110deg,#a9782e,#e3b95f);
+  color:#1b150c;
+}
+.callup-player-select small,.callup-security-note{color:#b7a78a}
+.callup-selected{color:#9bd6a5}
+.callup-message{
+  border-color:#537c5b;
+  background:#183322;
+  color:#b8e5bf;
+}
+.callup-status{border-color:#80653a;color:#d7c7a8;background:#211b13}
+.callup-status.open{
+  border-color:#6b8a50;
+  background:#292719;
+  color:#c4d99a;
+}
+.callup-card-head small{color:#b7a78a}
+.callup-counts>div{
+  border-color:#493821;
+  background:#15120e;
+}
+.callup-counts span{color:#b7a78a}
+.callup-counts .yes b,.callup-response-list b.yes{color:#9bd6a5}
+.callup-counts .no b,.callup-response-list b.no{color:#ffaaa8}
+.callup-counts .reserve b,.callup-response-list b.reserve{color:#f0ca78}
+.callup-counts .pending b{color:#e7bd69}
+.callup-response-area{border-top-color:#493821}
+.callup-response-area>span{color:#d6c6a7}
+.callup-response-buttons .yes{
+  border-color:#537c5b;
+  background:#183322;
+  color:#b8e5bf;
+}
+.callup-response-buttons .no{
+  border-color:#95614d;
+  background:#382018;
+  color:#e9b49b;
+}
+.callup-response-buttons .reserve{
+  border-color:#b8873e;
+  background:#302416;
+  color:#f0ca78;
+}
+.callup-admin-details{border-top-color:#493821}
+.callup-admin-details summary{color:#f0ca78}
+.callup-response-list>div{
+  border:1px solid #493821;
+  background:#15120e;
+  color:#fff7e8;
+}
+.callup-close{
+  border-color:#95614d;
+  background:#382018;
+  color:#e9b49b;
+}
+.callup-empty{color:#b7a78a}
+.callup-security-note{color:#9d8d70}
