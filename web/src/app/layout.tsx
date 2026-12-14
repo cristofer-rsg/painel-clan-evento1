@@ -7,6 +7,7 @@ import "./readability-polish.css";
 import "./rules.css";
 import "./analytics.css";
 import "./tempo-de-cla/tempo-de-cla.css";
+import "./convocacao/convocacao.css";
 import BottomNavigation from "@/components/bottom-navigation";
 import AnalyticsTracker from "@/components/analytics-tracker";
 
