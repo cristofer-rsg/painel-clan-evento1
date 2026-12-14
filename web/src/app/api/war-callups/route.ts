@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHmac } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
 
@@ -50,7 +51,6 @@ function hashIp(request: NextRequest): string | null {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const ip = forwarded || request.headers.get("x-real-ip")?.trim();
   if (!secret || !ip) return null;
-  const { createHmac } = require("node:crypto") as typeof import("node:crypto");
   return createHmac("sha256", secret).update(ip).digest("hex");
 }
 
