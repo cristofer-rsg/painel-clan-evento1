@@ -67,17 +67,19 @@ export async function GET(request: NextRequest) {
       .eq("status", "open").lte("deadline_at", now);
     if (expiryError) throw expiryError;
 
-    const [callupsResult, playersResult] = await Promise.all([
+    const [callupsResult, playersResult, blockedResult] = await Promise.all([
       db.from("war_callups")
         .select("id,title,war_type,status,deadline_at,created_at,closed_at")
         .order("created_at", { ascending: false }).limit(30),
       db.from("players").select("name,player_tag,active")
         .eq("active", true).not("player_tag", "is", null).order("name", { ascending: true }),
+      db.from("war_callup_player_access").select("player_tag"),
     ]);
-    if (callupsResult.error || playersResult.error) throw new Error("Database query failed");
+    if (callupsResult.error || playersResult.error || blockedResult.error) throw new Error("Database query failed");
 
     const callups = (callupsResult.data ?? []) as CallupRow[];
     const players = (playersResult.data ?? []) as PlayerRow[];
+    const blockedPlayerTags = (blockedResult.data ?? []).map((row) => String(row.player_tag).trim().toUpperCase());
     const ids = callups.map((item) => item.id);
     let responses: ResponseRow[] = [];
     if (ids.length) {
@@ -95,6 +97,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       isAdmin: admin,
       players: players.map(({ name, player_tag }) => ({ name, player_tag })),
+      blockedPlayerTags,
       callups: callups.map((callup) => {
         const entries = responses.filter((entry) => entry.callup_id === callup.id);
         const myResponse = validPlayer
