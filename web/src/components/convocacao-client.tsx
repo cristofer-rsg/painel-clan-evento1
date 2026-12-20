@@ -218,14 +218,15 @@ export default function ConvocacaoClient() {
                         ) : (
                           <>
                             <input
-                              aria-label={`Dias de punição para ${player.name}`}
+                              aria-label={`Dias de suspensão para ${player.name}`}
                               type="number"
                               min={1}
                               max={365}
-                              value={punishmentDays[player.player_tag] ?? "7"}
+                              value={punishmentDays[player.player_tag] ?? "2"}
                               onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
                             />
-                            <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "7"))}>
+                            <span className="callup-punishment-label">Dias de suspensão</span>
+                            <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "2"))}>
                               {busy === punishmentKey ? "Aplicando..." : "Punir"}
                             </button>
                           </>
