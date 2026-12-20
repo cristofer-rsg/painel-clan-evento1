@@ -32,7 +32,10 @@ export async function POST(request: NextRequest) {
   const body = await readBody(request);
   const playerTag = typeof body?.player_tag === "string" ? normalizeTag(body.player_tag) : "";
   const allowed = body?.allowed;
-  if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || typeof allowed !== "boolean") {
+  const punishmentDays = body?.punishment_days;
+  const isAccessChange = typeof allowed === "boolean";
+  const isPunishmentChange = punishmentDays === null || (typeof punishmentDays === "number" && Number.isInteger(punishmentDays) && punishmentDays >= 1 && punishmentDays <= 365);
+  if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || (!isAccessChange && !isPunishmentChange)) {
     return errorResponse("Informe um jogador e uma permissão válidos.", 400);
   }
 
@@ -43,6 +46,23 @@ export async function POST(request: NextRequest) {
     if (playerError) throw playerError;
     if (!player || player.active === false) {
       return errorResponse("Jogador não encontrado ou inativo.", 404);
+    }
+
+    if (isPunishmentChange) {
+      if (punishmentDays === null) {
+        const { error } = await db.from("war_callup_player_suspensions").delete().eq("player_tag", playerTag);
+        if (error) throw error;
+      } else {
+        const suspendedUntil = new Date(Date.now() + Number(punishmentDays) * 24 * 60 * 60 * 1000).toISOString();
+        const { error } = await db.from("war_callup_player_suspensions").upsert({
+          player_tag: playerTag,
+          player_name: player.name,
+          suspended_until: suspendedUntil,
+          created_at: new Date().toISOString(),
+        }, { onConflict: "player_tag" });
+        if (error) throw error;
+      }
+      return NextResponse.json({ success: true, player_tag: playerTag, suspended_until: punishmentDays === null ? null : new Date(Date.now() + Number(punishmentDays) * 24 * 60 * 60 * 1000).toISOString() });
     }
 
     if (allowed) {
