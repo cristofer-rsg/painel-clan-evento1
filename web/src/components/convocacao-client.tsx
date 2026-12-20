@@ -18,7 +18,8 @@ type Callup = {
   myResponse: ResponseType | null;
   responses?: ResponseEntry[];
 };
-type ApiData = { isAdmin: boolean; players: Player[]; callups: Callup[] };
+type Suspension = { player_tag: string; suspended_until: string };
+type ApiData = { isAdmin: boolean; players: Player[]; managedPlayers: Player[]; blockedPlayerTags: string[]; suspensions: Suspension[]; callups: Callup[] };
 
 const responseLabels: Record<ResponseType, string> = {
   yes: "Sim, quero participar",
@@ -31,13 +32,14 @@ function localDateTime(value: string) {
 }
 
 export default function ConvocacaoClient() {
-  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], callups: [] });
+  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], managedPlayers: [], blockedPlayerTags: [], suspensions: [], callups: [] });
   const [selectedTag, setSelectedTag] = useState("");
   const [title, setTitle] = useState("Próxima guerra");
   const [deadline, setDeadline] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [punishmentDays, setPunishmentDays] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async (tag = selectedTag) => {
     const query = tag ? `?tag=${encodeURIComponent(tag)}` : "";
@@ -56,6 +58,7 @@ export default function ConvocacaoClient() {
     () => data.players.find((player) => player.player_tag === selectedTag),
     [data.players, selectedTag],
   );
+  const selectedPlayerBlocked = data.blockedPlayerTags.includes(selectedTag.trim().toUpperCase());
 
   async function createCallup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,6 +75,49 @@ export default function ConvocacaoClient() {
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao abrir convocação.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function updatePlayerAccess(player: Player, allowed: boolean) {
+    setBusy(`access:${player.player_tag}`);
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callup-access", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: player.player_tag, allowed }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível atualizar a permissão.");
+      setMessage(allowed
+        ? `Inscrição liberada para ${player.name}.`
+        : `Inscrição bloqueada para ${player.name}.`);
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao atualizar a permissão.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function updatePlayerPunishment(player: Player, days: number | null) {
+    const busyKey = `punishment:${player.player_tag}`;
+    setBusy(busyKey);
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callup-access", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: player.player_tag, punishment_days: days }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível atualizar a punição.");
+      setMessage(days === null
+        ? `Punição removida de ${player.name}.`
+        : `${player.name} ficará fora das inscrições por ${days} dia(s).`);
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao atualizar a punição.");
     } finally {
       setBusy("");
     }
@@ -135,6 +181,61 @@ export default function ConvocacaoClient() {
             <label>Prazo para responder<input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} required /></label>
             <button type="submit" disabled={busy === "create" || !deadline}>{busy === "create" ? "Abrindo..." : "Abrir convocação"}</button>
           </form>
+          <div className="callup-access-panel">
+            <div className="callup-access-heading">
+              <h3>Permissão para inscrição</h3>
+              <p>Escolha quem pode responder às convocações de guerra. Todos começam liberados.</p>
+            </div>
+            <div className="callup-access-list">
+              {data.managedPlayers.map((player) => {
+                const blocked = data.blockedPlayerTags.includes(player.player_tag.trim().toUpperCase());
+                const accessKey = `access:${player.player_tag}`;
+                return (
+                  <div className="callup-access-row" key={player.player_tag}>
+                    <span>{player.name}</span>
+                    <button
+                      type="button"
+                      className={blocked ? "blocked" : "allowed"}
+                      aria-pressed={!blocked}
+                      disabled={busy === accessKey}
+                      onClick={() => updatePlayerAccess(player, blocked)}
+                    >
+                      {busy === accessKey ? "Salvando..." : blocked ? "Bloqueado" : "Permitido"}
+                    </button>
+                    <div className="callup-punishment-controls">
+                      {(() => {
+                        const suspension = data.suspensions.find((item) => item.player_tag === player.player_tag.trim().toUpperCase());
+                        const punishmentKey = `punishment:${player.player_tag}`;
+                        return suspension && new Date(suspension.suspended_until).getTime() > Date.now() ? (
+                          <>
+                            <small>Suspenso até {localDateTime(suspension.suspended_until)}</small>
+                            <button type="button" className="callup-punishment-clear" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, null)}>
+                              {busy === punishmentKey ? "Salvando..." : "Retirar punição"}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <input
+                              aria-label={`Dias de punição para ${player.name}`}
+                              type="number"
+                              min={1}
+                              max={365}
+                              value={punishmentDays[player.player_tag] ?? "7"}
+                              onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
+                            />
+                            <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "7"))}>
+                              {busy === punishmentKey ? "Aplicando..." : "Punir"}
+                            </button>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                );
+              })}
+              {data.players.length === 0 && <small>Nenhum jogador ativo encontrado.</small>}
+            </div>
+          </div>
         </section>}
 
         <section className="callup-player-select">
@@ -163,12 +264,16 @@ export default function ConvocacaoClient() {
               {data.isAdmin && <div className="pending"><b>{callup.counts.notResponded ?? 0}</b><span>Sem resposta</span></div>}
             </div>
             {callup.status === "open" && <div className="callup-response-area">
-              <span>{callup.myResponse ? `Sua resposta atual: ${responseLabels[callup.myResponse]}` : "Selecione uma opção para responder:"}</span>
-              <div className="callup-response-buttons">
-                <button className="yes" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
-                <button className="no" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
-                <button className="reserve" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
-              </div>
+              {selectedPlayerBlocked ? (
+                <span className="callup-blocked-notice">Sua inscrição está bloqueada pela liderança deste clã.</span>
+              ) : <>
+                <span>{callup.myResponse ? `Sua resposta atual: ${responseLabels[callup.myResponse]}` : "Selecione uma opção para responder:"}</span>
+                <div className="callup-response-buttons">
+                  <button className="yes" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
+                  <button className="no" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
+                  <button className="reserve" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
+                </div>
+              </>}
             </div>}
             {data.isAdmin && <details className="callup-admin-details">
               <summary>Ver respostas ({callup.counts.total})</summary>
