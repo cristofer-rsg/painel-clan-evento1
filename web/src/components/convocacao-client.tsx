@@ -205,9 +205,8 @@ export default function ConvocacaoClient() {
                     <div className="callup-punishment-controls">
                       {(() => {
                         const suspension = data.suspensions.find((item) => item.player_tag === player.player_tag.trim().toUpperCase());
-                        const active = suspension && new Date(suspension.suspended_until).getTime() > Date.now();
                         const punishmentKey = `punishment:${player.player_tag}`;
-                        return active ? (
+                        return suspension && new Date(suspension.suspended_until).getTime() > Date.now() ? (
                           <>
                             <small>Suspenso até {localDateTime(suspension.suspended_until)}</small>
                             <button type="button" className="callup-punishment-clear" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, null)}>
