@@ -67,19 +67,23 @@ export async function GET(request: NextRequest) {
       .eq("status", "open").lte("deadline_at", now);
     if (expiryError) throw expiryError;
 
-    const [callupsResult, playersResult, blockedResult] = await Promise.all([
+    const [callupsResult, playersResult, blockedResult, suspensionsResult] = await Promise.all([
       db.from("war_callups")
         .select("id,title,war_type,status,deadline_at,created_at,closed_at")
         .order("created_at", { ascending: false }).limit(30),
       db.from("players").select("name,player_tag,active")
         .eq("active", true).not("player_tag", "is", null).order("name", { ascending: true }),
       db.from("war_callup_player_access").select("player_tag"),
+      db.from("war_callup_player_suspensions").select("player_tag,suspended_until"),
     ]);
-    if (callupsResult.error || playersResult.error || blockedResult.error) throw new Error("Database query failed");
+    if (callupsResult.error || playersResult.error || blockedResult.error || suspensionsResult.error) throw new Error("Database query failed");
 
     const callups = (callupsResult.data ?? []) as CallupRow[];
     const players = (playersResult.data ?? []) as PlayerRow[];
     const blockedPlayerTags = (blockedResult.data ?? []).map((row) => String(row.player_tag).trim().toUpperCase());
+    const suspensions = (suspensionsResult.data ?? []) as { player_tag: string; suspended_until: string }[];
+    const suspendedTags = new Set(suspensions.filter((item) => new Date(item.suspended_until).getTime() > Date.now()).map((item) => item.player_tag.trim().toUpperCase()));
+    const eligiblePlayers = players.filter((player) => !suspendedTags.has(player.player_tag.trim().toUpperCase()));
     const ids = callups.map((item) => item.id);
     let responses: ResponseRow[] = [];
     if (ids.length) {
@@ -96,8 +100,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       isAdmin: admin,
-      players: players.map(({ name, player_tag }) => ({ name, player_tag })),
+      players: eligiblePlayers.map(({ name, player_tag }) => ({ name, player_tag })),
+      managedPlayers: admin ? players.map(({ name, player_tag }) => ({ name, player_tag })) : [],
       blockedPlayerTags,
+      suspensions,
       callups: callups.map((callup) => {
         const entries = responses.filter((entry) => entry.callup_id === callup.id);
         const myResponse = validPlayer
@@ -110,7 +116,7 @@ export async function GET(request: NextRequest) {
             no: entries.filter((entry) => entry.response === "no").length,
             reserve: entries.filter((entry) => entry.response === "reserve").length,
             total: entries.length,
-            notResponded: admin ? Math.max(0, players.length - entries.length) : null,
+            notResponded: admin ? Math.max(0, eligiblePlayers.length - entries.length) : null,
           },
           myResponse,
           responses: admin ? entries : undefined,
