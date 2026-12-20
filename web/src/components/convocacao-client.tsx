@@ -18,7 +18,8 @@ type Callup = {
   myResponse: ResponseType | null;
   responses?: ResponseEntry[];
 };
-type ApiData = { isAdmin: boolean; players: Player[]; blockedPlayerTags: string[]; callups: Callup[] };
+type Suspension = { player_tag: string; suspended_until: string };
+type ApiData = { isAdmin: boolean; players: Player[]; managedPlayers: Player[]; blockedPlayerTags: string[]; suspensions: Suspension[]; callups: Callup[] };
 
 const responseLabels: Record<ResponseType, string> = {
   yes: "Sim, quero participar",
@@ -31,13 +32,14 @@ function localDateTime(value: string) {
 }
 
 export default function ConvocacaoClient() {
-  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], blockedPlayerTags: [], callups: [] });
+  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], managedPlayers: [], blockedPlayerTags: [], suspensions: [], callups: [] });
   const [selectedTag, setSelectedTag] = useState("");
   const [title, setTitle] = useState("Próxima guerra");
   const [deadline, setDeadline] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [punishmentDays, setPunishmentDays] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async (tag = selectedTag) => {
     const query = tag ? `?tag=${encodeURIComponent(tag)}` : "";
@@ -94,6 +96,28 @@ export default function ConvocacaoClient() {
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao atualizar a permissão.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function updatePlayerPunishment(player: Player, days: number | null) {
+    const busyKey = `punishment:${player.player_tag}`;
+    setBusy(busyKey);
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callup-access", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: player.player_tag, punishment_days: days }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível atualizar a punição.");
+      setMessage(days === null
+        ? `Punição removida de ${player.name}.`
+        : `${player.name} ficará fora das inscrições por ${days} dia(s).`);
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao atualizar a punição.");
     } finally {
       setBusy("");
     }
@@ -163,7 +187,7 @@ export default function ConvocacaoClient() {
               <p>Escolha quem pode responder às convocações de guerra. Todos começam liberados.</p>
             </div>
             <div className="callup-access-list">
-              {data.players.map((player) => {
+              {data.managedPlayers.map((player) => {
                 const blocked = data.blockedPlayerTags.includes(player.player_tag.trim().toUpperCase());
                 const accessKey = `access:${player.player_tag}`;
                 return (
@@ -178,6 +202,35 @@ export default function ConvocacaoClient() {
                     >
                       {busy === accessKey ? "Salvando..." : blocked ? "Bloqueado" : "Permitido"}
                     </button>
+                    <div className="callup-punishment-controls">
+                      {(() => {
+                        const suspension = data.suspensions.find((item) => item.player_tag === player.player_tag.trim().toUpperCase());
+                        const active = suspension && new Date(suspension.suspended_until).getTime() > Date.now();
+                        const punishmentKey = `punishment:${player.player_tag}`;
+                        return active ? (
+                          <>
+                            <small>Suspenso até {localDateTime(suspension.suspended_until)}</small>
+                            <button type="button" className="callup-punishment-clear" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, null)}>
+                              {busy === punishmentKey ? "Salvando..." : "Retirar punição"}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <input
+                              aria-label={`Dias de punição para ${player.name}`}
+                              type="number"
+                              min={1}
+                              max={365}
+                              value={punishmentDays[player.player_tag] ?? "7"}
+                              onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
+                            />
+                            <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "7"))}>
+                              {busy === punishmentKey ? "Aplicando..." : "Punir"}
+                            </button>
+                          </>
+                        );
+                      })()}
+                    </div>
                   </div>
                 );
               })}
