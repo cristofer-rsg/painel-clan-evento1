@@ -116,3 +116,18 @@
 .callup-punishment-controls button.callup-punishment-apply{border-color:#b8873e;background:#302416;color:#f0ca78}
 .callup-punishment-controls button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.callup-access-row{align-items:flex-start;flex-wrap:wrap}.callup-punishment-controls{width:100%}}
+
+/* Lista de permissões recolhível e jogadores numerados. */
+.callup-access-details{margin-top:12px}
+.callup-access-details>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:42px;padding:0 13px;border:1px solid #b8873e;border-radius:9px;
+  background:#211a10;color:#f0ca78;font-size:11px;font-weight:900;cursor:pointer;
+  list-style:none;
+}
+.callup-access-details>summary::-webkit-details-marker{display:none}
+.callup-access-details>summary::after{content:"＋";font-size:17px;line-height:1}
+.callup-access-details[open]>summary::after{content:"−"}
+.callup-access-details .callup-access-list{margin-top:10px}
+.callup-access-player-name{display:flex;align-items:center;gap:7px}
+.callup-access-player-name>b{flex:0 0 22px;color:#e7bd69;font-size:10px;text-align:right}
