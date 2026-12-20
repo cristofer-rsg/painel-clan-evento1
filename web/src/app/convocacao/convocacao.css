@@ -131,3 +131,5 @@
 .callup-access-details .callup-access-list{margin-top:10px}
 .callup-access-player-name{display:flex;align-items:center;gap:7px}
 .callup-access-player-name>b{flex:0 0 22px;color:#e7bd69;font-size:10px;text-align:right}
+
+.callup-punishment-label{color:#b7a78a;font-size:9px;font-weight:700;white-space:nowrap}
