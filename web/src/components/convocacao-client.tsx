@@ -186,13 +186,15 @@ export default function ConvocacaoClient() {
               <h3>Permissão para inscrição</h3>
               <p>Escolha quem pode responder às convocações de guerra. Todos começam liberados.</p>
             </div>
-            <div className="callup-access-list">
-              {data.managedPlayers.map((player) => {
+            <details className="callup-access-details">
+              <summary>Mostrar jogadores ({data.managedPlayers.length})</summary>
+              <div className="callup-access-list">
+              {data.managedPlayers.map((player, index) => {
                 const blocked = data.blockedPlayerTags.includes(player.player_tag.trim().toUpperCase());
                 const accessKey = `access:${player.player_tag}`;
                 return (
                   <div className="callup-access-row" key={player.player_tag}>
-                    <span>{player.name}</span>
+                    <span className="callup-access-player-name"><b>{index + 1}.</b> {player.name}</span>
                     <button
                       type="button"
                       className={blocked ? "blocked" : "allowed"}
@@ -233,8 +235,9 @@ export default function ConvocacaoClient() {
                   </div>
                 );
               })}
-              {data.players.length === 0 && <small>Nenhum jogador ativo encontrado.</small>}
-            </div>
+              {data.managedPlayers.length === 0 && <small>Nenhum jogador ativo encontrado.</small>}
+              </div>
+            </details>
           </div>
         </section>}
 
