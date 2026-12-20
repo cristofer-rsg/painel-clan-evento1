@@ -79,6 +79,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (accessError) throw accessError;
     if (accessBlock) return errorResponse("A liderança bloqueou sua inscrição nesta convocação.", 403);
 
+    const { data: suspension, error: suspensionError } = await db.from("war_callup_player_suspensions")
+      .select("suspended_until").eq("player_tag", playerTag).maybeSingle();
+    if (suspensionError) throw suspensionError;
+    if (suspension && new Date(suspension.suspended_until).getTime() > Date.now()) {
+      return errorResponse("Você está temporariamente suspenso das inscrições de guerra.", 403);
+    }
+
     const ipHash = hashIp(request);
     const { error } = await db.from("war_callup_responses").upsert({
       callup_id: id,
