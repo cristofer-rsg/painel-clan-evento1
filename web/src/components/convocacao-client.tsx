@@ -225,6 +225,7 @@ export default function ConvocacaoClient() {
                               value={punishmentDays[player.player_tag] ?? "2"}
                               onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
                             />
+                            <span className="callup-punishment-label">Dias de suspensão</span>
                             <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "2"))}>
                               {busy === punishmentKey ? "Aplicando..." : "Punir"}
                             </button>
