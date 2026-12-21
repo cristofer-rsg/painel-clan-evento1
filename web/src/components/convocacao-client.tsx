@@ -192,47 +192,47 @@ export default function ConvocacaoClient() {
               {data.managedPlayers.map((player, index) => {
                 const blocked = data.blockedPlayerTags.includes(player.player_tag.trim().toUpperCase());
                 const accessKey = `access:${player.player_tag}`;
+                const suspension = data.suspensions.find((item) => item.player_tag === player.player_tag.trim().toUpperCase());
+                const isSuspended = suspension && new Date(suspension.suspended_until).getTime() > Date.now();
+                const punishmentKey = `punishment:${player.player_tag}`;
                 return (
                   <div className="callup-access-row" key={player.player_tag}>
                     <span className="callup-access-player-name"><b>{index + 1}.</b> {player.name}</span>
-                    <button
-                      type="button"
-                      className={blocked ? "blocked" : "allowed"}
-                      aria-pressed={!blocked}
-                      disabled={busy === accessKey}
-                      onClick={() => updatePlayerAccess(player, blocked)}
-                    >
-                      {busy === accessKey ? "Salvando..." : blocked ? "Bloqueado" : "Permitido"}
-                    </button>
-                    <div className="callup-punishment-controls">
-                      {(() => {
-                        const suspension = data.suspensions.find((item) => item.player_tag === player.player_tag.trim().toUpperCase());
-                        const punishmentKey = `punishment:${player.player_tag}`;
-                        return suspension && new Date(suspension.suspended_until).getTime() > Date.now() ? (
-                          <>
-                            <small>Suspenso até {localDateTime(suspension.suspended_until)}</small>
-                            <button type="button" className="callup-punishment-clear" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, null)}>
-                              {busy === punishmentKey ? "Salvando..." : "Retirar punição"}
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <input
-                              aria-label={`Dias de suspensão para ${player.name}`}
-                              type="number"
-                              min={1}
-                              max={365}
-                              value={punishmentDays[player.player_tag] ?? "2"}
-                              onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
-                            />
-                            <span className="callup-punishment-label">Dias de suspensão</span>
-                            <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "2"))}>
-                              {busy === punishmentKey ? "Aplicando..." : "Punir"}
-                            </button>
-                          </>
-                        );
-                      })()}
+                    <div className="callup-access-actions">
+                      <button
+                        type="button"
+                        className={blocked ? "blocked" : "allowed"}
+                        aria-pressed={!blocked}
+                        disabled={busy === accessKey}
+                        onClick={() => updatePlayerAccess(player, blocked)}
+                      >
+                        {busy === accessKey ? "Salvando..." : blocked ? "Bloqueado" : "Permitido"}
+                      </button>
+                      {isSuspended ? (
+                        <button type="button" className="callup-punishment-clear" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, null)}>
+                          {busy === punishmentKey ? "Salvando..." : "Retirar punição"}
+                        </button>
+                      ) : (
+                        <button type="button" className="callup-punishment-apply" disabled={busy === punishmentKey} onClick={() => updatePlayerPunishment(player, Number(punishmentDays[player.player_tag] ?? "2"))}>
+                          {busy === punishmentKey ? "Aplicando..." : "Punir"}
+                        </button>
+                      )}
                     </div>
+                    {isSuspended ? (
+                      <small className="callup-suspension-info">Suspenso até {localDateTime(suspension.suspended_until)}</small>
+                    ) : (
+                      <div className="callup-punishment-duration">
+                        <input
+                          aria-label={`Dias de suspensão para ${player.name}`}
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={punishmentDays[player.player_tag] ?? "2"}
+                          onChange={(event) => setPunishmentDays((current) => ({ ...current, [player.player_tag]: event.target.value }))}
+                        />
+                        <span className="callup-punishment-label">Dias de suspensão</span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
