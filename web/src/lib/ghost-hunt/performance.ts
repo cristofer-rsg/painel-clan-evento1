@@ -117,11 +117,23 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     }
     const byTag = new Map(stats.filter(row => row.player_tag).map(row => [String(row.player_tag).trim().toUpperCase(), row]));
     const byName = new Map(stats.filter(row => row.player).map(row => [String(row.player).trim().toLocaleLowerCase("pt-BR"), row]));
+    const players = playersResult.data || [];
+    const tagsByName = new Map<string, string>();
+    const ambiguousNames = new Set<string>();
+    for (const player of players as Player[]) {
+      const nameKey = player.name.trim().toLocaleLowerCase("pt-BR");
+      const tag = (player.player_tag || "").trim().toUpperCase();
+      if (!nameKey || !tag) continue;
+      if (tagsByName.has(nameKey)) ambiguousNames.add(nameKey);
+      else tagsByName.set(nameKey, tag);
+    }
+    for (const nameKey of ambiguousNames) tagsByName.delete(nameKey);
     const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activities: number; activeDays: Set<string> }>();
     for (const event of events) {
       const eventTag = (event.player_tag || "").trim().toUpperCase();
       const eventNameKey = (event.player || "").trim().toLocaleLowerCase("pt-BR");
-      const key = eventTag ? `tag:${eventTag}` : eventNameKey ? `name:${eventNameKey}` : "";
+      const resolvedTag = eventTag || tagsByName.get(eventNameKey) || "";
+      const key = resolvedTag ? `tag:${resolvedTag}` : eventNameKey ? `name:${eventNameKey}` : "";
       if (!key) continue;
       const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activities: 0, activeDays: new Set<string>() };
       const points = Number(event.points || 0);
@@ -163,11 +175,10 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") bucket.capital += Math.max(0, points);
       rawByPlayer.set(key, bucket);
     }
-    const players = playersResult.data || [];
     const rows = players.map((player: Player) => {
       const key = player.player_tag?.trim() ? `tag:${player.player_tag.trim().toUpperCase()}` : `name:${player.name.trim().toLocaleLowerCase("pt-BR")}`;
       const statByTag = player.player_tag ? byTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      const statByName = byName.get(key);
+      const statByName = byName.get(player.name.trim().toLocaleLowerCase("pt-BR"));
       const stat = statByTag || statByName;
       const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activities: 0, activeDays: new Set<string>() };
       const recordedDonations = Number(stat?.donations || 0);
