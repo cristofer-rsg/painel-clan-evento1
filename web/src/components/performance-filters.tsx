@@ -11,6 +11,7 @@ type Props = {
   event: string;
   situation: string;
   order: "asc" | "desc";
+  sortBy: string;
   selectedTroops: string;
   selectedCoins: string;
 };
@@ -34,6 +35,7 @@ export default function PerformanceFilters({
   event,
   situation,
   order,
+  sortBy,
   selectedTroops,
   selectedCoins,
 }: Props) {
@@ -44,6 +46,7 @@ export default function PerformanceFilters({
   const [selectedTroopsValue, setSelectedTroopsValue] = useState(selectedTroops);
   const [selectedCoinsValue, setSelectedCoinsValue] = useState(selectedCoins);
   const [selectedOrder, setSelectedOrder] = useState(order);
+  const [selectedSortBy, setSelectedSortBy] = useState(sortBy);
 
   useEffect(() => {
     setSelectedMonth(monthKey);
@@ -53,7 +56,8 @@ export default function PerformanceFilters({
     setSelectedTroopsValue(selectedTroops);
     setSelectedCoinsValue(selectedCoins);
     setSelectedOrder(order);
-  }, [monthKey, query, event, situation, selectedTroops, selectedCoins, order]);
+    setSelectedSortBy(sortBy);
+  }, [monthKey, query, event, situation, selectedTroops, selectedCoins, order, sortBy]);
 
   function changeEvent(value: string) {
     const nextValue = selectedEvent === value ? "" : value;
@@ -97,6 +101,7 @@ export default function PerformanceFilters({
     troops: selectedTroops,
     coins: selectedCoins,
     order: order === "desc" ? "" : order,
+    sortBy: sortBy === "percentage" ? "" : sortBy,
   };
 
   const eventLabels: Record<string, string> = {
@@ -116,7 +121,8 @@ export default function PerformanceFilters({
     ...(situation ? [{ key: "situation", label: situation === "all" ? "Situação: Todas" : `Situação: ${situationLabels[situation]}` }] : []),
     ...(selectedTroops ? [{ key: "troops", label: selectedTroops === "all" ? "Doações: Todas" : selectedTroops === "with" ? "Doações: Com doações" : "Doações: Sem doações" }] : []),
     ...(selectedCoins ? [{ key: "coins", label: selectedCoins === "all" ? "Moedas: Todas" : selectedCoins === "with" ? "Moedas: Com moedas" : "Moedas: Sem moedas" }] : []),
-    ...(order === "asc" ? [{ key: "order", label: "Ordenação: Menor para maior" }] : []),
+    ...(order === "asc" ? [{ key: "order", label: "Pontuação: Menor para maior" }] : []),
+    ...(sortBy !== "percentage" ? [{ key: "sortBy", label: `Ordenação: ${sortBy === "activities" ? "Total de atividades" : sortBy === "active-days" ? "Dias com atividades" : "Dias sem atividades"}` }] : []),
   ];
 
   return (
@@ -208,14 +214,26 @@ export default function PerformanceFilters({
 
         <div className="performance-filter-group">
           <h3><span aria-hidden="true">↕</span> Ordenação</h3>
-          <label className="performance-sort-field" htmlFor="performance-order">
-            <span>Ordenar resultados por pontuação</span>
-            <input type="hidden" name="order" value="asc" disabled={selectedOrder !== "asc"} />
-            <select id="performance-order" value={selectedOrder} onChange={(change) => setSelectedOrder(change.target.value as "asc" | "desc")}>
-              <option value="desc">Maior para menor</option>
-              <option value="asc">Menor para maior</option>
-            </select>
-          </label>
+          <div className="performance-filter-grid two-columns">
+            <label className="performance-sort-field" htmlFor="performance-sort-by">
+              <span>Classificar jogadores por</span>
+              <input type="hidden" name="sortBy" value={selectedSortBy} disabled={selectedSortBy === "percentage"} />
+              <select id="performance-sort-by" value={selectedSortBy} onChange={(change) => setSelectedSortBy(change.target.value)}>
+                <option value="percentage">Porcentagem de desempenho</option>
+                <option value="activities">Total de atividades no mês</option>
+                <option value="active-days">Dias com atividades</option>
+                <option value="inactive-days">Dias sem atividades</option>
+              </select>
+            </label>
+            <label className="performance-sort-field" htmlFor="performance-order">
+              <span>Ordem dos resultados</span>
+              <input type="hidden" name="order" value="asc" disabled={selectedOrder !== "asc"} />
+              <select id="performance-order" value={selectedOrder} onChange={(change) => setSelectedOrder(change.target.value as "asc" | "desc")}>
+                <option value="desc">Maior para menor</option>
+                <option value="asc">Menor para maior</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="performance-filter-actions">
