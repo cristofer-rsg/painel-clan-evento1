@@ -216,7 +216,7 @@ export default function PerformanceFilters({
         <input type="hidden" name="order" value="asc" disabled={selectedOrder !== "asc"} />
         <div className="performance-filter-actions">
           <a className="performance-clear-button" href="/performance">Limpar pesquisa</a>
-          <button className="performance-apply-button" type="submit">Aplicar filtros</button>
+          <button className="performance-apply-button" type="submit">Aplicar Filtros de Desempenho</button>
         </div>
       </form>
 
