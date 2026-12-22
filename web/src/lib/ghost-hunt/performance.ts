@@ -6,8 +6,8 @@ type Player = { name: string; player_tag: string | null; active: boolean | null;
 type Stats = { month_key: string; player_tag: string | null; player: string | null; war_attacks: number | null; donations: number | null; clan_games_points: number | null };
 type ActivitySource = { source_key: string; player_tag: string | null; war_attacks: number | null; league_attacks: number | null; raid_attacks: number | null; updated_at: string | null };
 type EventRow = { player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null };
-type MembershipEntry = { player_tag: string | null; entered_at: string | null };
-type FirstSeenEntry = { player_tag: string | null; first_seen_at: string | null };
+type MembershipEntry = { player_tag: string | null; player_name: string | null; entered_at: string | null };
+type FirstSeenEntry = { player_tag: string | null; player_name: string | null; first_seen_at: string | null };
 export type PerformanceRow = {
   position: number; player: string; tag: string; role: "leader" | "coLeader" | "elder" | "member" | null;
   wars: number; league: number; raid: number; donations: number; games: number; capital: number;
@@ -50,8 +50,8 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       db.from("players").select("name,player_tag,active,role").order("name", { ascending: true }),
       allRows<Stats>(db.from("player_monthly_stats").select("month_key,player_tag,player,war_attacks,donations,clan_games_points").order("month_key", { ascending: false })),
       allRows<ActivitySource>(db.from("player_monthly_stat_sources").select("source_key,player_tag,war_attacks,league_attacks,raid_attacks,updated_at").order("updated_at", { ascending: false })),
-      allRows<MembershipEntry>(db.from("clan_member_entry_history").select("player_tag,entered_at").order("entered_at", { ascending: false })),
-      allRows<FirstSeenEntry>(db.from("clan_member_entries").select("player_tag,first_seen_at")),
+      allRows<MembershipEntry>(db.from("clan_member_entry_history").select("player_tag,player_name,entered_at").order("entered_at", { ascending: false })),
+      allRows<FirstSeenEntry>(db.from("clan_member_entries").select("player_tag,player_name,first_seen_at")),
     ]);
     if (playersResult.error) throw playersResult.error;
     const months = Array.from(new Set([fallbackMonth, ...allStats.map(row => row.month_key).filter(Boolean)])).sort().reverse();
@@ -94,17 +94,26 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const monthEndDay = new Date(end.getTime() - 1);
     const monthEndKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(monthEndDay);
     const membershipStartByTag = new Map<string, string>();
+    const membershipStartByName = new Map<string, string>();
     for (const entry of membershipHistory) {
       const tag = (entry.player_tag || "").trim().toUpperCase();
-      if (!tag || membershipStartByTag.has(tag) || !entry.entered_at) continue;
+      const name = (entry.player_name || "").trim().toLocaleLowerCase("pt-BR");
+      if ((!tag || membershipStartByTag.has(tag)) && (!name || membershipStartByName.has(name))) continue;
+      if (!entry.entered_at) continue;
       const entryDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(entry.entered_at));
-      if (entryDay <= monthEndKey) membershipStartByTag.set(tag, entryDay);
+      if (entryDay > monthEndKey) continue;
+      if (tag && !membershipStartByTag.has(tag)) membershipStartByTag.set(tag, entryDay);
+      if (name && !membershipStartByName.has(name)) membershipStartByName.set(name, entryDay);
     }
     for (const entry of firstSeenEntries) {
       const tag = (entry.player_tag || "").trim().toUpperCase();
-      if (!tag || membershipStartByTag.has(tag) || !entry.first_seen_at) continue;
+      const name = (entry.player_name || "").trim().toLocaleLowerCase("pt-BR");
+      if ((!tag || membershipStartByTag.has(tag)) && (!name || membershipStartByName.has(name))) continue;
+      if (!entry.first_seen_at) continue;
       const entryDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(entry.first_seen_at));
-      if (entryDay <= monthEndKey) membershipStartByTag.set(tag, entryDay);
+      if (entryDay > monthEndKey) continue;
+      if (tag && !membershipStartByTag.has(tag)) membershipStartByTag.set(tag, entryDay);
+      if (name && !membershipStartByName.has(name)) membershipStartByName.set(name, entryDay);
     }
     const byTag = new Map(stats.filter(row => row.player_tag).map(row => [String(row.player_tag).trim().toUpperCase(), row]));
     const byName = new Map(stats.filter(row => row.player).map(row => [String(row.player).trim().toLocaleLowerCase("pt-BR"), row]));
@@ -116,12 +125,15 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const points = Number(event.points || 0);
       const category = (event.category || "").trim().toLocaleLowerCase("pt-BR");
       const activity = (event.activity || "").trim();
-      if (points >= 0 && (category || activity)) {
-        bucket.activities += 1;
-        if (event.created_at) {
-          const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
-          const day = `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}-${parts.find(part => part.type === "day")?.value}`;
-          if (/^\d{4}-\d{2}-\d{2}$/.test(day)) bucket.activeDays.add(day);
+      if (points >= 0 && (category || activity) && event.created_at) {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
+        const day = [parts.find(part => part.type === "year")?.value, parts.find(part => part.type === "month")?.value, parts.find(part => part.type === "day")?.value].join("-");
+        const tag = (event.player_tag || "").trim().toUpperCase();
+        const name = (event.player || "").trim().toLocaleLowerCase("pt-BR");
+        const membershipStartDay = (tag ? membershipStartByTag.get(tag) : undefined) || membershipStartByName.get(name);
+        if (/^\\d{4}-\\d{2}-\\d{2}$/.test(day) && (!membershipStartDay || day >= membershipStartDay)) {
+          bucket.activities += 1;
+          bucket.activeDays.add(day);
         }
       }
       if (points < 0) {
