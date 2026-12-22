@@ -147,6 +147,11 @@ export default async function PerformancePage({ searchParams }: Props) {
             </div>
             {showGeneralPerformance && <>
               <div className="performance-progress" role="img" aria-label={`Desempenho geral: ${row.index}%`}><span style={{ width: `${Math.min(row.index, 100)}%` }} /></div>
+              <div className="performance-activity-counters" aria-label="Resumo mensal de atividades">
+                <article className="activity-counter-total"><span aria-hidden="true">⚡</span><b>{fmt(row.activities)}</b><small>Total de atividades no mês</small></article>
+                <article className="activity-counter-active"><span aria-hidden="true">✓</span><b>{fmt(row.activeDays)}</b><small>Dias com atividades</small></article>
+                <article className="activity-counter-inactive"><span aria-hidden="true">×</span><b>{fmt(row.inactiveDays)}</b><small>Dias sem atividades</small></article>
+              </div>
               <div className="performance-player-stats">
                 {metrics.map(metric => <div className="performance-player-stat-row" key={metric.key}>
                   <span className="performance-player-stat-label"><i aria-hidden="true">{metric.key === "wars" ? "⚔" : metric.key === "league" ? "🏆" : metric.key === "raid" ? "🛡" : metric.key === "donations" ? "👥" : metric.key === "games" ? "🎮" : "🏰"}</i>{metric.label}</span>
