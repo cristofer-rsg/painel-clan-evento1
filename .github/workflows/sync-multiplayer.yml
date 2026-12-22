@@ -1,0 +1,37 @@
+name: Sincronizar Multiplayer tradicional
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sincronizar-multiplayer-tradicional
+  cancel-in-progress: false
+
+jobs:
+  sync-multiplayer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependência
+        run: python -m pip install "supabase>=2.5"
+
+      - name: Sincronizar vitórias do Multiplayer
+        env:
+          CLASH_API_TOKEN: ${{ secrets.CLASH_API_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python sync_multiplayer.py
