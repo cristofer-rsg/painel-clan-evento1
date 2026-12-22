@@ -131,7 +131,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         const tag = (event.player_tag || "").trim().toUpperCase();
         const name = (event.player || "").trim().toLocaleLowerCase("pt-BR");
         const membershipStartDay = (tag ? membershipStartByTag.get(tag) : undefined) || membershipStartByName.get(name);
-        if (/^\\d{4}-\\d{2}-\\d{2}$/.test(day) && (!membershipStartDay || day >= membershipStartDay)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(day) && (!membershipStartDay || day >= membershipStartDay)) {
           bucket.activities += 1;
           bucket.activeDays.add(day);
         }
