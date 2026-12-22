@@ -257,7 +257,7 @@ export default function PerformanceFilters({
         </div>
         <div className="performance-filter-actions">
           <a className="performance-clear-button" href={`/performance?month=${encodeURIComponent(selectedMonth)}`}>Limpar atividades</a>
-          <button className="performance-apply-button" type="submit">Aplicar filtros de atividades</button>
+          <button className="performance-apply-button" type="submit">Aplicar Filtros de Atividades</button>
         </div>
       </form>
 
