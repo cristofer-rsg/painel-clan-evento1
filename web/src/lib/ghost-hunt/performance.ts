@@ -102,7 +102,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         if (event.created_at) {
           const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
           const day = `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}-${parts.find(part => part.type === "day")?.value}`;
-          if (/^\\d{4}-\\d{2}-\\d{2}$/.test(day)) bucket.activeDays.add(day);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(day)) bucket.activeDays.add(day);
         }
       }
       if (points < 0) {
