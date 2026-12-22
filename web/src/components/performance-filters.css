@@ -1,5 +1,8 @@
 .performance-search{display:grid;gap:14px;margin:22px 0 28px;min-width:0}
 .performance-search-form{display:grid;gap:16px;padding:clamp(15px,3vw,24px);border:1px solid #8c6d3b88;border-radius:14px;background:linear-gradient(145deg,#1b1a16,#11110f);box-shadow:0 12px 32px #0003}
+.performance-activity-filters{border-color:#b58a43;background:linear-gradient(145deg,#211d15,#12110e)}
+.performance-activity-filters .performance-filter-heading{border-bottom-color:#b58a4377}
+.performance-activity-filters .performance-filter-group{border-bottom:0;padding-bottom:0}
 .performance-filter-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid #8c6d3b55}
 .performance-filter-eyebrow{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#d9ad55}
 .performance-filter-heading h2{margin:5px 0 3px;font:700 24px 'Barlow Condensed',sans-serif;color:#f4ead5}
