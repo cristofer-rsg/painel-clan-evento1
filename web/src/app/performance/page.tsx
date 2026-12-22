@@ -4,7 +4,7 @@ import PerformanceFilters from "@/components/performance-filters";
 
 export const dynamic = "force-dynamic";
 type SearchValue = string | string[] | undefined;
-type Props = { searchParams: Promise<{ month?: SearchValue; q?: SearchValue; order?: SearchValue; event?: SearchValue; situation?: SearchValue; troops?: SearchValue; coins?: SearchValue }> };
+type Props = { searchParams: Promise<{ month?: SearchValue; q?: SearchValue; order?: SearchValue; sortBy?: SearchValue; event?: SearchValue; situation?: SearchValue; troops?: SearchValue; coins?: SearchValue }> };
 function firstParam(value: SearchValue): string { return Array.isArray(value) ? value[0] ?? "" : value ?? ""; }
 function fmt(value: number) { return new Intl.NumberFormat("pt-BR").format(value); }
 const metrics = [
@@ -25,11 +25,13 @@ export default async function PerformancePage({ searchParams }: Props) {
   const troopsParam = firstParam(params.troops);
   const coinsParam = firstParam(params.coins);
   const orderParam = firstParam(params.order);
+  const sortByParam = firstParam(params.sortBy);
+  const sortBy = ["percentage", "activities", "active-days", "inactive-days"].includes(sortByParam) ? sortByParam : "percentage";
   const data = await getPerformanceData(monthParam || undefined, true);
   const activeRows = data.rows.filter(row => row.active);
   const searchTerm = queryParam.toLocaleLowerCase("pt-BR");
   const sortOrder = orderParam === "asc" ? "asc" : "desc";
-  const rankedRows = [...activeRows].sort((a, b) =>
+  const baseRankedRows = [...activeRows].sort((a, b) =>
     (sortOrder === "asc" ? a.totalPoints - b.totalPoints : b.totalPoints - a.totalPoints)
     || b.warsPoints - a.warsPoints
     || b.leaguePoints - a.leaguePoints
@@ -38,7 +40,7 @@ export default async function PerformancePage({ searchParams }: Props) {
     || b.donationsPoints - a.donationsPoints
     || b.gamesPoints - a.gamesPoints
     || a.player.localeCompare(b.player, "pt-BR")
-  ).map((row, index) => ({ ...row, position: index + 1 }));
+  );
   const eventCategoryActive = ["all", "war", "league", "raid"].includes(eventParam);
   const eventFilter = eventCategoryActive && eventParam !== "all" ? eventParam : "";
   const hasEventFilter = eventFilter !== "";
@@ -50,6 +52,14 @@ export default async function PerformancePage({ searchParams }: Props) {
   const coinsFilter = coinsCategoryActive ? coinsParam : "all";
   const hasAppliedFilters = Boolean(queryParam || eventCategoryActive || situationFilter || troopsCategoryActive || coinsCategoryActive || orderParam === "asc" || (monthParam && monthParam !== data.months[0]));
   const showGeneralPerformance = !hasEventFilter && !troopsCategoryActive && !coinsCategoryActive;
+  const rankedRows = (showGeneralPerformance && sortBy !== "percentage"
+    ? [...baseRankedRows].sort((a, b) => {
+        const aValue = sortBy === "activities" ? a.activities : sortBy === "active-days" ? a.activeDays : a.inactiveDays;
+        const bValue = sortBy === "activities" ? b.activities : sortBy === "active-days" ? b.activeDays : b.inactiveDays;
+        return bValue - aValue || b.totalPoints - a.totalPoints || a.player.localeCompare(b.player, "pt-BR");
+      })
+    : baseRankedRows
+  ).map((row, index) => ({ ...row, position: index + 1 }));
   // Liga: a fonte registra apenas os membros relacionados à batalha; ausência significa não participação.
   // Raide: não há inscrição; ausência de ataque registrado equivale a zero ataques.
   const attackValue = (row: (typeof rankedRows)[number]) =>
@@ -113,6 +123,7 @@ export default async function PerformancePage({ searchParams }: Props) {
         event={eventCategoryActive ? eventParam : ""}
         situation={situationFilter}
         order={sortOrder}
+        sortBy={sortBy}
         selectedTroops={troopsCategoryActive ? troopsFilter : ""}
         selectedCoins={coinsCategoryActive ? coinsFilter : ""}
       />
