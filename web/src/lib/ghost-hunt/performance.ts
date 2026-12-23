@@ -91,6 +91,22 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const end = new Date((month === 12 ? year + 1 : year) + "-" + String(month === 12 ? 1 : month + 1).padStart(2, "0") + "-01T00:00:00-03:00");
     const events = await allRows<EventRow>(db.from("events").select("player,player_tag,category,activity,points,created_at")
       .gte("created_at", start.toISOString()).lt("created_at", end.toISOString()));
+    // A sincronização pode gravar o mesmo evento mais de uma vez. Remove apenas
+    // cópias com todos os campos de identidade iguais, preservando eventos distintos.
+    const seenEventSignatures = new Set<string>();
+    const uniqueEvents = events.filter(event => {
+      const signature = JSON.stringify([
+        (event.player_tag || "").trim().toUpperCase(),
+        (event.player || "").trim().toLocaleLowerCase("pt-BR"),
+        (event.category || "").trim().toLocaleLowerCase("pt-BR"),
+        (event.activity || "").trim(),
+        Number(event.points || 0),
+        event.created_at || "",
+      ]);
+      if (seenEventSignatures.has(signature)) return false;
+      seenEventSignatures.add(signature);
+      return true;
+    });
     const monthEndDay = new Date(end.getTime() - 1);
     const monthEndKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(monthEndDay);
     const membershipStartByTag = new Map<string, string>();
@@ -129,7 +145,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     }
     for (const nameKey of ambiguousNames) tagsByName.delete(nameKey);
     const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activities: number; activeDays: Set<string> }>();
-    for (const event of events) {
+    for (const event of uniqueEvents) {
       const eventTag = (event.player_tag || "").trim().toUpperCase();
       const eventNameKey = (event.player || "").trim().toLocaleLowerCase("pt-BR");
       const resolvedTag = eventTag || tagsByName.get(eventNameKey) || "";
@@ -175,7 +191,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       }
       else if (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) bucket.donationsEvents += Math.max(0, points);
       else if (category === "jogos do clã") bucket.gamesEvents = Math.max(bucket.gamesEvents, points);
-      else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") bucket.capital += Math.max(0, points);
+      else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") bucket.capital = Math.max(bucket.capital, Math.max(0, points));
       rawByPlayer.set(key, bucket);
     }
     const rows = players.map((player: Player) => {
@@ -190,7 +206,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const scoring = calculatePlayerScore({
         playerName: player.name,
         playerTag: player.player_tag,
-        events,
+        events: uniqueEvents,
         clanGamesPoints: games,
       });
       const warsPoints = scoring.wars;
