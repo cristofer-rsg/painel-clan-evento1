@@ -16,6 +16,8 @@ export type PerformanceRow = {
   totalPoints: number; index: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; active: boolean;
   lastWarAttacks: number | null; lastLeagueAttacks: number | null; lastRaidAttacks: number | null;
   activities: number; activeDays: number; inactiveDays: number; inactiveStreakDays: number;
+  starsTotal: number; warStars: number; leagueStars: number; starAttacks: number;
+  oneStarAttacks: number; twoStarAttacks: number; threeStarAttacks: number;
 };
 export type PerformanceData = {
   monthKey: string; monthLabel: string; months: string[]; rows: PerformanceRow[];
@@ -144,17 +146,29 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       else tagsByName.set(nameKey, tag);
     }
     for (const nameKey of ambiguousNames) tagsByName.delete(nameKey);
-    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activityKeys: Set<string>; warActivityByDay: Map<string, { stars: number; detected: number; bothAttacks: boolean }>; activeDays: Set<string> }>();
+    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activityKeys: Set<string>; warActivityByDay: Map<string, { stars: number; detected: number; bothAttacks: boolean }>; activeDays: Set<string>; starsTotal: number; warStars: number; leagueStars: number; starAttacks: number; oneStarAttacks: number; twoStarAttacks: number; threeStarAttacks: number }>();
     for (const event of uniqueEvents) {
       const eventTag = (event.player_tag || "").trim().toUpperCase();
       const eventNameKey = (event.player || "").trim().toLocaleLowerCase("pt-BR");
       const resolvedTag = eventTag || tagsByName.get(eventNameKey) || "";
       const key = resolvedTag ? `tag:${resolvedTag}` : eventNameKey ? `name:${eventNameKey}` : "";
       if (!key) continue;
-      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), warActivityByDay: new Map(), activeDays: new Set<string>() };
+      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
       const points = Number(event.points || 0);
       const category = (event.category || "").trim().toLocaleLowerCase("pt-BR");
       const activity = (event.activity || "").trim();
+      const warStarMatch = category === "guerras" ? activity.match(/^Fez ([1-3]) estrela/i) : null;
+      const leagueStarMatch = category === "liga dos clãs" ? activity.match(/^Conquistou ([1-3]) estrela\(s\) no ataque/i) : null;
+      const recordedStars = Number(warStarMatch?.[1] || leagueStarMatch?.[1] || 0);
+      if (recordedStars > 0) {
+        bucket.starsTotal += recordedStars;
+        bucket.starAttacks += 1;
+        if (warStarMatch) bucket.warStars += recordedStars;
+        if (leagueStarMatch) bucket.leagueStars += recordedStars;
+        if (recordedStars === 1) bucket.oneStarAttacks += 1;
+        else if (recordedStars === 2) bucket.twoStarAttacks += 1;
+        else bucket.threeStarAttacks += 1;
+      }
       const isAutomaticSnapshot =
         (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) ||
         (category === "capital do clã" && activity === "Doação automática de Ouro da Capital");
@@ -228,7 +242,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const statByTag = player.player_tag ? byTag.get(player.player_tag.trim().toUpperCase()) : undefined;
       const statByName = byName.get(player.name.trim().toLocaleLowerCase("pt-BR"));
       const stat = statByTag || statByName;
-      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), warActivityByDay: new Map(), activeDays: new Set<string>() };
+      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
       const recordedDonations = Number(stat?.donations || 0);
       const donations = useManualDonationFallback && recordedDonations <= 0 ? raw.donationsEvents : recordedDonations;
       const games = Math.max(Number(statByTag?.clan_games_points || 0), Number(statByName?.clan_games_points || 0), raw.gamesEvents);
@@ -264,7 +278,9 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         inactiveStreakDays += 1;
       }
       return {
-        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activityKeys.size, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: raw.raidAttacks,
+        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activityKeys.size, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays,
+        starsTotal: raw.starsTotal, warStars: raw.warStars, leagueStars: raw.leagueStars, starAttacks: raw.starAttacks,
+        oneStarAttacks: raw.oneStarAttacks, twoStarAttacks: raw.twoStarAttacks, threeStarAttacks: raw.threeStarAttacks, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: raw.raidAttacks,
         donations, games, capital: raw.capital,
         warsPoints, leaguePoints, raidPoints, donationsPoints, gamesPoints, capitalPoints,
         warsPercent: Math.round(warsPoints / 200 * 100), leaguePercent: Math.round(leaguePoints / 200 * 100),
