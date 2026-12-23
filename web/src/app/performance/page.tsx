@@ -173,10 +173,10 @@ export default async function PerformancePage({ searchParams }: Props) {
               {row.starAttacks > 0 && <section className="performance-stars-compact" aria-label="Análise de estrelas">
                 <div className="performance-stars-compact-head"><strong>⭐ Análise de Estrelas</strong><span>{fmt(row.starsTotal)} estrelas</span></div>
                 <div className="performance-stars-compact-sources">
-                  <span><b>{fmt(row.warStars)}</b> Guerras</span>
-                  <span><b>{fmt(row.leagueStars)}</b> Liga</span>
-                  <span><b>{fmt(row.starAttacks)}</b> ataques</span>
-                  <span><b>{(row.starsTotal / row.starAttacks).toFixed(2).replace(".", ",")}★</b> média</span>
+                  <span>⭐ <b>{fmt(row.warStars)}</b> Guerras</span>
+                  <span>⭐ <b>{fmt(row.leagueStars)}</b> Liga</span>
+                  <span>⚔️ <b>{fmt(row.starAttacks)}</b> Ataques</span>
+                  <span><b>{(row.starsTotal / row.starAttacks).toFixed(2).replace(".", ",")}★</b> Média</span>
                 </div>
                 <div className="performance-stars-compact-distribution" aria-label="Ataques com estrelas registradas por quantidade de estrelas">
                   <span>1★ <b>{fmt(row.oneStarAttacks)}</b></span>
