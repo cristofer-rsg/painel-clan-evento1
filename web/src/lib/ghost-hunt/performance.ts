@@ -158,7 +158,8 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const isAutomaticSnapshot =
         (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) ||
         (category === "capital do clã" && activity === "Doação automática de Ouro da Capital");
-      if (!isAutomaticSnapshot && points >= 0 && (category || activity) && event.created_at) {
+      const isWarEnrollmentOnly = category === "guerras" && activity === "Participou da guerra (+5)";
+      if (!isAutomaticSnapshot && !isWarEnrollmentOnly && points >= 0 && (category || activity) && event.created_at) {
         const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
         const day = [parts.find(part => part.type === "year")?.value, parts.find(part => part.type === "month")?.value, parts.find(part => part.type === "day")?.value].join("-");
         const tag = (event.player_tag || "").trim().toUpperCase();
