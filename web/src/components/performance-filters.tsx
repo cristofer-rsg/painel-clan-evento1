@@ -122,7 +122,7 @@ export default function PerformanceFilters({
     ...(selectedTroops ? [{ key: "troops", label: selectedTroops === "all" ? "Doações: Todas" : selectedTroops === "with" ? "Doações: Com doações" : "Doações: Sem doações" }] : []),
     ...(selectedCoins ? [{ key: "coins", label: selectedCoins === "all" ? "Moedas: Todas" : selectedCoins === "with" ? "Moedas: Com moedas" : "Moedas: Sem moedas" }] : []),
     ...(order === "asc" ? [{ key: "order", label: "Pontuação: Menor para maior" }] : []),
-    ...(sortBy !== "percentage" ? [{ key: "sortBy", label: `Atividades: ${sortBy === "activities" ? "Total de atividades" : sortBy === "active-days" ? "Dias com atividades" : "Dias sem atividades"}` }] : []),
+    ...(sortBy !== "percentage" ? [{ key: "sortBy", label: `Atividades: ${sortBy === "activities" ? "Total de atividades" : sortBy === "active-days" ? "Dias com atividades" : sortBy === "inactive-streak" ? "Dias seguidos sem atividades" : "Dias sem atividades"}` }] : []),
   ];
 
   return (
@@ -239,16 +239,17 @@ export default function PerformanceFilters({
           <div className="performance-filter-grid two-columns">
             <label className="performance-sort-field" htmlFor="performance-sort-by">
               <span>Classificar jogadores por</span>
-              <select id="performance-sort-by" name="sortBy" value={selectedSortBy} onChange={(change) => setSelectedSortBy(change.target.value)}>
+              <select id="performance-sort-by" name="sortBy" value={selectedSortBy} onChange={(change) => { setSelectedSortBy(change.target.value); if (change.target.value === "inactive-streak") setSelectedOrder("asc"); }}>
                 <option value="percentage">Porcentagem de desempenho</option>
                 <option value="activities">Total de atividades no mês</option>
                 <option value="active-days">Dias com atividades</option>
                 <option value="inactive-days">Dias sem atividades</option>
+                <option value="inactive-streak">Dias seguidos sem atividades (menor para maior)</option>
               </select>
             </label>
             <label className="performance-sort-field" htmlFor="performance-order">
               <span>Ordem dos resultados</span>
-              <select id="performance-order" name="order" value={selectedOrder} onChange={(change) => setSelectedOrder(change.target.value as "asc" | "desc")}>
+              <select id="performance-order" name="order" value={selectedOrder} disabled={selectedSortBy === "inactive-streak"} onChange={(change) => setSelectedOrder(change.target.value as "asc" | "desc")}>
                 <option value="desc">Maior para menor</option>
                 <option value="asc">Menor para maior</option>
               </select>
