@@ -15,7 +15,7 @@ export type PerformanceRow = {
   warsPercent: number; leaguePercent: number; raidPercent: number; donationsPercent: number; gamesPercent: number; capitalPercent: number;
   totalPoints: number; index: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; active: boolean;
   lastWarAttacks: number | null; lastLeagueAttacks: number | null; lastRaidAttacks: number | null;
-  activities: number; activeDays: number; inactiveDays: number;
+  activities: number; activeDays: number; inactiveDays: number; inactiveStreakDays: number;
 };
 export type PerformanceData = {
   monthKey: string; monthLabel: string; months: string[]; rows: PerformanceRow[];
@@ -209,8 +209,14 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const effectiveStartDay = membershipStartDay && membershipStartDay > monthStartDay ? membershipStartDay : monthStartDay;
       const elapsedDays = periodEndKey < effectiveStartDay ? 0 : Math.floor((Date.parse(`${periodEndKey}T00:00:00Z`) - Date.parse(`${effectiveStartDay}T00:00:00Z`)) / 86400000) + 1;
       const activeDays = raw.activeDays.size;
+      let inactiveStreakDays = 0;
+      for (let dayOffset = 0; dayOffset < elapsedDays; dayOffset += 1) {
+        const cursor = new Date(Date.parse(`${periodEndKey}T00:00:00Z`) - dayOffset * 86400000).toISOString().slice(0, 10);
+        if (raw.activeDays.has(cursor)) break;
+        inactiveStreakDays += 1;
+      }
       return {
-        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activities, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: raw.raidAttacks,
+        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activities, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: raw.raidAttacks,
         donations, games, capital: raw.capital,
         warsPoints, leaguePoints, raidPoints, donationsPoints, gamesPoints, capitalPoints,
         warsPercent: Math.round(warsPoints / 200 * 100), leaguePercent: Math.round(leaguePoints / 200 * 100),
