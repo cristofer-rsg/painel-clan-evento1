@@ -1491,3 +1491,14 @@ body{
 .performance-activity-counters .activity-counter-inactive{border-color:#a64a4a;background:linear-gradient(145deg,#482323,#301919)}
 .performance-activity-counters .activity-counter-inactive>span,.performance-activity-counters .activity-counter-inactive>b{color:#ffaaaa}
 @media(max-width:560px){.performance-activity-counters{gap:6px;margin:10px 0 12px}.performance-activity-counters article{grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;text-align:center;gap:3px;padding:8px 4px;min-height:86px}.performance-activity-counters article>span{grid-row:auto;font-size:17px}.performance-activity-counters article>b{font-size:22px}.performance-activity-counters article>small{font-size:8px}}
+
+
+/* Análise de estrelas compacta na aba Desempenho */
+.performance-stars-compact{display:grid;gap:7px;margin-top:12px;padding:10px;border:1px solid #368b56;border-radius:11px;background:linear-gradient(145deg,#102719,#0b1b13)}
+.performance-stars-compact-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e8cc91;font-size:11px}
+.performance-stars-compact-head strong{font-size:12px}.performance-stars-compact-head>span{font-weight:800;color:#e8cc91;white-space:nowrap}
+.performance-stars-compact-sources,.performance-stars-compact-distribution{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.performance-stars-compact-sources span,.performance-stars-compact-distribution span{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 4px;border:1px solid #315f43;border-radius:7px;background:#0c2015;color:#b9c9bb;font-size:9px;white-space:nowrap}
+.performance-stars-compact-sources b,.performance-stars-compact-distribution b{color:#e8cc91;font-size:11px}
+.performance-stars-compact-distribution{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.performance-stars-compact{padding:8px;gap:6px}.performance-stars-compact-head strong{font-size:11px}.performance-stars-compact-sources{grid-template-columns:repeat(2,minmax(0,1fr))}.performance-stars-compact-distribution{grid-template-columns:repeat(3,minmax(0,1fr))}.performance-stars-compact-sources span,.performance-stars-compact-distribution span{font-size:9px;padding:5px 3px}}
