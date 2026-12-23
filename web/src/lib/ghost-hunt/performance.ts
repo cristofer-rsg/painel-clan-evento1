@@ -140,8 +140,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const category = (event.category || "").trim().toLocaleLowerCase("pt-BR");
       const activity = (event.activity || "").trim();
       const isAutomaticSnapshot =
-        (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) ||
-        (category === "capital do clã" && activity === "Doação automática de Ouro da Capital");
+        category === "doações" && activity.startsWith("TROPAS_DOADAS:");
       if (!isAutomaticSnapshot && points >= 0 && (category || activity) && event.created_at) {
         const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
         const day = [parts.find(part => part.type === "year")?.value, parts.find(part => part.type === "month")?.value, parts.find(part => part.type === "day")?.value].join("-");
