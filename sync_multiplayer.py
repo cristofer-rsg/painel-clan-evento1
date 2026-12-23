@@ -67,6 +67,9 @@ def main():
         if not isinstance(attack_wins, int) or attack_wins < 0:
             raise RuntimeError(f"attackWins inválido para {player['name']}.")
 
+        if tag == "#P8CCGYU0":
+            print(f"DIAGNÓSTICO MK | tag={returned_tag} | attackWins recebido da API={attack_wins}")
+
         snapshot.append({
             "player_tag": tag,
             "player_name": player["name"],
