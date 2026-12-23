@@ -191,7 +191,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       }
       else if (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) bucket.donationsEvents += Math.max(0, points);
       else if (category === "jogos do clã") bucket.gamesEvents = Math.max(bucket.gamesEvents, points);
-      else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") bucket.capital = Math.max(bucket.capital, Math.max(0, points));
+      else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") bucket.capital += Math.max(0, points);
       rawByPlayer.set(key, bucket);
     }
     const rows = players.map((player: Player) => {
