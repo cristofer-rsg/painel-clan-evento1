@@ -170,6 +170,20 @@ export default async function PerformancePage({ searchParams }: Props) {
                   <strong className="performance-player-stat-tile"><b>{fmt(row[metric.key])}</b><small>{metric.key === "wars" || metric.key === "league" || metric.key === "raid" ? "Ataques" : metric.key === "donations" ? "Tropas" : metric.key === "capital" ? "Moedas" : "Pontos"}</small></strong>
                 </div>)}
               </div>
+              {row.starAttacks > 0 && <section className="performance-stars-compact" aria-label="Análise de estrelas">
+                <div className="performance-stars-compact-head"><strong>⭐ Análise de Estrelas</strong><span>{fmt(row.starsTotal)} estrelas</span></div>
+                <div className="performance-stars-compact-sources">
+                  <span><b>{fmt(row.warStars)}</b> Guerras</span>
+                  <span><b>{fmt(row.leagueStars)}</b> Liga</span>
+                  <span><b>{fmt(row.starAttacks)}</b> ataques</span>
+                  <span><b>{(row.starsTotal / row.starAttacks).toFixed(2).replace(".", ",")}★</b> média</span>
+                </div>
+                <div className="performance-stars-compact-distribution" aria-label="Ataques com estrelas registradas por quantidade de estrelas">
+                  <span>1★ <b>{fmt(row.oneStarAttacks)}</b></span>
+                  <span>2★ <b>{fmt(row.twoStarAttacks)}</b></span>
+                  <span>3★ <b>{fmt(row.threeStarAttacks)}</b></span>
+                </div>
+              </section>}
               {row.warsPenalties > 0 && <small className="performance-status penalty">Penalidades — Guerras: −{fmt(row.warsPenalties)} pontos</small>}
               {row.leaguePenalties > 0 && <small className="performance-status penalty">Penalidades — Liga: −{fmt(row.leaguePenalties)} pontos</small>}
               {row.otherPenalties > 0 && <small className="performance-status penalty">Outras penalidades: −{fmt(row.otherPenalties)} pontos</small>}
