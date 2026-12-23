@@ -179,9 +179,9 @@ export default async function PerformancePage({ searchParams }: Props) {
                   <span><b>{(row.starsTotal / row.starAttacks).toFixed(2).replace(".", ",")}★</b> Média</span>
                 </div>
                 <div className="performance-stars-compact-distribution" aria-label="Ataques com estrelas registradas por quantidade de estrelas">
-                  <span>1★ <b>{fmt(row.oneStarAttacks)}</b></span>
-                  <span>2★ <b>{fmt(row.twoStarAttacks)}</b></span>
-                  <span>3★ <b>{fmt(row.threeStarAttacks)}</b></span>
+                  <span>1★: <b>{fmt(row.oneStarAttacks)}</b></span>
+                  <span>2★: <b>{fmt(row.twoStarAttacks)}</b></span>
+                  <span>3★: <b>{fmt(row.threeStarAttacks)}</b></span>
                 </div>
               </section>}
               {row.warsPenalties > 0 && <small className="performance-status penalty">Penalidades — Guerras: −{fmt(row.warsPenalties)} pontos</small>}
