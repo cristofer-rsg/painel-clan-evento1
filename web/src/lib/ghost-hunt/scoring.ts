@@ -95,7 +95,7 @@ export function calculatePlayerScore(input: PlayerScoringInput): PlayerScoringRe
     else if (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) donatedTroops += points;
     else if (category === "jogos do clã") gamesRaw = Math.max(gamesRaw, points);
     else if (category === "raide de fim de semana") raidRaw += points;
-    else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") capitalCoins += points;
+    else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") capitalCoins = Math.max(capitalCoins, points);
   }
 
   if (input.donationsTotal != null && Number.isFinite(Number(input.donationsTotal))) {
