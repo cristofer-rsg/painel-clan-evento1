@@ -163,7 +163,7 @@ export default async function PerformancePage({ searchParams }: Props) {
                 <article className="activity-counter-active"><span aria-hidden="true">✓</span><b>{fmt(row.activeDays)}</b><small>Dias com atividades</small></article>
                 <article className="activity-counter-inactive"><span aria-hidden="true">×</span><b>{fmt(row.inactiveDays)}</b><small>Dias sem atividades</small></article>
               </div>
-              <small className="performance-status penalty">{fmt(row.inactiveStreakDays)} Dias seguidos sem atividades</small>
+              <small className={row.inactiveStreakDays > 0 ? "performance-status penalty" : "performance-status active"}>{fmt(row.inactiveStreakDays)} Dias seguidos sem atividades</small>
               <div className="performance-player-stats">
                 {metrics.map(metric => <div className="performance-player-stat-row" key={metric.key}>
                   <span className="performance-player-stat-label"><i aria-hidden="true">{metric.key === "wars" ? "⚔" : metric.key === "league" ? "🏆" : metric.key === "raid" ? "🛡" : metric.key === "donations" ? "👥" : metric.key === "games" ? "🎮" : "🏰"}</i>{metric.label}</span>
