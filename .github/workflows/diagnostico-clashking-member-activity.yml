@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - ".github/workflows/diagnostico-clashking-member-activity.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/diagnostico-clashking-member-activity.yml"
   workflow_dispatch:
 
 permissions:
