@@ -1,5 +1,5 @@
 create table if not exists public.war_callup_player_credentials (
-  player_tag text primary key references public.players(player_tag) on delete cascade,
+  player_tag text primary key,
   pin_salt text not null,
   pin_hash text not null,
   updated_at timestamptz not null default now()
