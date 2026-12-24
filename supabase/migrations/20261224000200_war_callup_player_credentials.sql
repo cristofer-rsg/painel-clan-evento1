@@ -7,5 +7,5 @@ create table if not exists public.war_callup_player_credentials (
 
 alter table public.war_callup_player_credentials enable row level security;
 
-revoke all on table public.war_callup_player_credentials from anon, authenticated;
+revoke all on table public.war_callup_player_credentials from public, anon, authenticated;
 grant all on table public.war_callup_player_credentials to service_role;
