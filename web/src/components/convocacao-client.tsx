@@ -19,7 +19,7 @@ type Callup = {
   responses?: ResponseEntry[];
 };
 type Suspension = { player_tag: string; suspended_until: string };
-type ApiData = { isAdmin: boolean; players: Player[]; managedPlayers: Player[]; blockedPlayerTags: string[]; suspensions: Suspension[]; callups: Callup[] };
+type ApiData = { isAdmin: boolean; authenticatedPlayerTag: string | null; players: Player[]; managedPlayers: Player[]; blockedPlayerTags: string[]; suspensions: Suspension[]; callups: Callup[] };
 
 const responseLabels: Record<ResponseType, string> = {
   yes: "Sim, quero participar",
@@ -32,8 +32,11 @@ function localDateTime(value: string) {
 }
 
 export default function ConvocacaoClient() {
-  const [data, setData] = useState<ApiData>({ isAdmin: false, players: [], managedPlayers: [], blockedPlayerTags: [], suspensions: [], callups: [] });
+  const [data, setData] = useState<ApiData>({ isAdmin: false, authenticatedPlayerTag: null, players: [], managedPlayers: [], blockedPlayerTags: [], suspensions: [], callups: [] });
   const [selectedTag, setSelectedTag] = useState("");
+  const [playerPin, setPlayerPin] = useState("");
+  const [pinAuthenticated, setPinAuthenticated] = useState(false);
+  const [generatedPins, setGeneratedPins] = useState<Record<string, string>>({});
   const [title, setTitle] = useState("Próxima guerra");
   const [deadline, setDeadline] = useState("");
   const [loading, setLoading] = useState(true);
@@ -47,6 +50,7 @@ export default function ConvocacaoClient() {
     if (!response.ok) throw new Error("Não foi possível atualizar as convocações.");
     const result = await response.json() as ApiData;
     setData(result);
+    setPinAuthenticated(Boolean(result.authenticatedPlayerTag && result.authenticatedPlayerTag === tag));
   }, [selectedTag]);
 
   useEffect(() => {
@@ -146,6 +150,51 @@ export default function ConvocacaoClient() {
     }
   }
 
+  async function authenticatePlayer() {
+    if (!selectedTag || !/^\\d{8}$/.test(playerPin)) {
+      setMessage("Selecione seu jogador e informe o PIN de 8 dígitos.");
+      return;
+    }
+    setBusy("pin-login");
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callup-auth", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: selectedTag, pin: playerPin }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível validar o PIN.");
+      setPinAuthenticated(true);
+      setPlayerPin("");
+      setMessage("Identidade confirmada. Você já pode responder às convocações.");
+      await refresh(selectedTag);
+    } catch (error) {
+      setPinAuthenticated(false);
+      setMessage(error instanceof Error ? error.message : "Erro ao validar PIN.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function generatePlayerPin(player: Player) {
+    setBusy(`pin:${player.player_tag}`);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/war-callup-pins", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: player.player_tag }),
+      });
+      const result = await response.json() as { error?: string; pin?: string };
+      if (!response.ok || !result.pin) throw new Error(result.error || "Não foi possível gerar o PIN.");
+      setGeneratedPins((current) => ({ ...current, [player.player_tag]: result.pin as string }));
+      setMessage(`PIN gerado para ${player.name}. Entregue o código diretamente ao jogador.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao gerar PIN.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function closeCallup(callupId: string) {
     setBusy(callupId);
     setMessage("");
@@ -199,6 +248,9 @@ export default function ConvocacaoClient() {
                   <div className="callup-access-row" key={player.player_tag}>
                     <span className="callup-access-player-name"><b>{index + 1}.</b> {player.name}</span>
                     <div className="callup-access-actions">
+                      <button type="button" className="callup-punishment-clear" disabled={busy === `pin:${player.player_tag}`} onClick={() => generatePlayerPin(player)}>
+                        {busy === `pin:${player.player_tag}` ? "Gerando PIN..." : "Gerar / redefinir PIN"}
+                      </button>
                       <button
                         type="button"
                         className={blocked ? "blocked" : "allowed"}
@@ -251,8 +303,15 @@ export default function ConvocacaoClient() {
             <option value="">Selecione seu nome na lista</option>
             {data.players.map((player) => <option value={player.player_tag} key={player.player_tag}>{player.name} · {player.player_tag}</option>)}
           </select>
-          <small>O sistema aceita uma resposta por tag em cada convocação. Se responder novamente, sua escolha anterior será atualizada.</small>
+          <small>A seleção do nome não confirma sua identidade. Para responder, use o PIN individual fornecido pela liderança.</small>
           {selectedPlayer && <span className="callup-selected">Jogador selecionado: {selectedPlayer.name}</span>}
+          {selectedPlayer && !pinAuthenticated && <div className="callup-player-pin">
+            <label htmlFor="callup-player-pin">PIN individual (8 dígitos)</label>
+            <input id="callup-player-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={playerPin} onChange={(event) => setPlayerPin(event.target.value.replace(/\\D/g, "").slice(0, 8))} />
+            <button type="button" disabled={busy === "pin-login" || playerPin.length !== 8} onClick={authenticatePlayer}>{busy === "pin-login" ? "Validando..." : "Confirmar identidade"}</button>
+          </div>}
+          {selectedPlayer && pinAuthenticated && <span className="callup-selected">Identidade confirmada pelo PIN.</span>}
+          {Object.entries(generatedPins).map(([tag, pin]) => <p className="callup-message" key={tag}>PIN temporário de {data.managedPlayers.find((player) => player.player_tag === tag)?.name ?? tag}: <b>{pin}</b> — entregue diretamente ao jogador.</p>)}
         </section>
 
         {message && <p className="callup-message" role="status">{message}</p>}
@@ -273,7 +332,7 @@ export default function ConvocacaoClient() {
               ) : <>
                 <span>{callup.myResponse ? `Sua resposta atual: ${responseLabels[callup.myResponse]}` : "Selecione uma opção para responder:"}</span>
                 <div className="callup-response-buttons">
-                  <button className="yes" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
+                  <button className="yes" disabled={!selectedTag || !pinAuthenticated || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
                   <button className="no" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
                   <button className="reserve" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
                 </div>
@@ -289,7 +348,7 @@ export default function ConvocacaoClient() {
             </details>}
           </article>)}
         </section>}
-        <p className="callup-security-note">Controle de voto por tag do jogador. O IP é armazenado apenas como hash para auditoria, sem bloquear jogadores que compartilham a mesma rede.</p>
+        <p className="callup-security-note">Respostas protegidas por PIN individual, sessão assinada e limite distribuído de tentativas.</p>
       </section>
     </main>
   );
