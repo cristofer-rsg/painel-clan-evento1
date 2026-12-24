@@ -53,7 +53,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const db = createSupabaseAdmin();
     const [playersResult, allStats, activitySources, membershipHistory, firstSeenEntries] = await Promise.all([
       db.from("players").select("name,player_tag,active,role").order("name", { ascending: true }),
-      allRows<Stats>(db.from("player_monthly_stats").select("month_key,player_tag,player,war_attacks,donations,clan_games_points").order("month_key", { ascending: false })),
+      allRows<{ month_key: string }>(db.from("player_monthly_stats").select("month_key").order("month_key", { ascending: false })),
       allRows<ActivitySource>(db.from("player_monthly_stat_sources").select("source_key,player_tag,war_attacks,league_attacks,raid_attacks,updated_at").order("updated_at", { ascending: false })),
       allRows<MembershipEntry>(db.from("clan_member_entry_history").select("player_tag,player_name,entered_at").order("entered_at", { ascending: false })),
       allRows<FirstSeenEntry>(db.from("clan_member_entries").select("player_tag,player_name,first_seen_at")),
@@ -62,7 +62,11 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const months = Array.from(new Set([fallbackMonth, ...allStats.map(row => row.month_key).filter(Boolean)])).sort().reverse();
     const monthKey = requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) && months.includes(requestedMonth)
       ? requestedMonth : fallbackMonth;
-    const stats = allStats.filter(row => row.month_key === monthKey);
+    const { data: statsData, error: statsError } = await db.from("player_monthly_stats")
+      .select("month_key,player_tag,player,war_attacks,donations,clan_games_points")
+      .eq("month_key", monthKey);
+    if (statsError) throw statsError;
+    const stats = (statsData ?? []) as Stats[];
     // Fontes individuais mais recentes; bônus mensal da Liga não é batalha.
     const { data: completedWars, error: completedWarsError } = await db
       .from("clan_war_completions")
