@@ -18,8 +18,8 @@ export async function POST(request: NextRequest) {
     && typeof body.player_tag === "string" ? body.player_tag.trim().toUpperCase() : "";
   const pin = body && typeof body === "object" && "pin" in body
     && typeof body.pin === "string" ? body.pin.trim() : "";
-  if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || !/^\d{8}$/.test(pin)) {
-    return NextResponse.json({ error: "Informe um jogador e um PIN de 8 dígitos." }, { status: 400 });
+  if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || !/^\d{6}$/.test(pin)) {
+    return NextResponse.json({ error: "Informe um jogador e um PIN de 6 dígitos." }, { status: 400 });
   }
 
   try {
