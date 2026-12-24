@@ -1,0 +1,63 @@
+name: Diagnóstico ClashKing Member Activity
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/diagnostico-clashking-member-activity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar atividade observada do clã
+        env:
+          CLAN_TAG: "#2GCGP0RQ9"
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          tag = urllib.parse.quote(os.environ["CLAN_TAG"], safe="")
+          url = f"https://api.clashk.ing/v2/clan/{tag}/member-activity"
+          request = urllib.request.Request(
+              url,
+              headers={"Accept": "application/json", "User-Agent": "GhostHunt-Diagnostic/1.0"},
+          )
+
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  status = response.status
+                  payload = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as error:
+              print(f"HTTP_STATUS={error.code}")
+              print(f"ERROR_BODY={error.read().decode('utf-8', errors='replace')[:2000]}")
+              raise SystemExit(1)
+
+          print(f"HTTP_STATUS={status}")
+          print(f"RESPONSE_TYPE={type(payload).__name__}")
+          if isinstance(payload, dict):
+              print(f"TOP_LEVEL_KEYS={sorted(payload.keys())}")
+              items = payload.get("items")
+              print(f"ITEMS_TYPE={type(items).__name__}")
+              if isinstance(items, list):
+                  print(f"ITEM_COUNT={len(items)}")
+                  print(f"FIRST_ITEM_KEYS={sorted(items[0].keys()) if items and isinstance(items[0], dict) else []}")
+                  print("SAMPLE_ITEMS=" + json.dumps(items[:3], ensure_ascii=False)[:6000])
+              else:
+                  print("RESPONSE_SAMPLE=" + json.dumps(payload, ensure_ascii=False)[:6000])
+          elif isinstance(payload, list):
+              print(f"ITEM_COUNT={len(payload)}")
+              print("SAMPLE_ITEMS=" + json.dumps(payload[:3], ensure_ascii=False)[:6000])
+          else:
+              print(f"RESPONSE_SAMPLE={str(payload)[:2000]}")
+          PY
