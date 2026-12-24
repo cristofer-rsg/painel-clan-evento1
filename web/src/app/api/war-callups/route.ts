@@ -88,6 +88,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       isAdmin: admin,
+      authenticatedPlayerTag: validPlayer?.player_tag ?? null,
       players: eligiblePlayers.map(({ name, player_tag }) => ({ name, player_tag })),
       managedPlayers: admin ? players.map(({ name, player_tag }) => ({ name, player_tag })) : [],
       blockedPlayerTags,
