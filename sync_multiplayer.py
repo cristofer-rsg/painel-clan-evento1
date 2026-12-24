@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 import os
 import sys
 import urllib.error
@@ -84,15 +85,22 @@ def main():
 
     snapshot = []
     battles_seen = 0
+    modes_seen = Counter()
+    items_seen = 0
+    invalid_items = 0
     for player in players:
         tag = player["player_tag"].strip().upper()
         encoded_tag = quote(tag, safe="")
         items = api_get(f"/player/{encoded_tag}/battlelog/history")
 
+        items_seen += len(items)
         for battle in items:
             if not isinstance(battle, dict):
+                invalid_items += 1
                 continue
-            if str(battle.get("battleMode", "")).strip().lower() != "farming":
+            mode = str(battle.get("battleMode", "")).strip().lower() or "(vazio)"
+            modes_seen[mode] += 1
+            if mode != "farming":
                 continue
 
             try:
@@ -132,6 +140,9 @@ def main():
         raise RuntimeError("Resposta inválida da sincronização de batalhas no Supabase.")
 
     print(f"Jogadores consultados: {len(players)}")
+    print(f"Registros brutos recebidos: {items_seen}")
+    print(f"Distribuição de battleMode: {dict(sorted(modes_seen.items()))}")
+    print(f"Registros não reconhecidos como objeto: {invalid_items}")
     print(f"Batalhas farming recebidas: {battles_seen}")
     print(f"Batalhas novas registradas: {data.get('battles_created', 0)}")
     print(f"Dias de atividade criados: {data.get('activity_days_created', 0)}")
