@@ -192,8 +192,8 @@ export default function ConvocacaoClient() {
       });
       const result = await response.json() as { error?: string; pin?: string };
       if (!response.ok || !result.pin) throw new Error(result.error || "Não foi possível gerar o PIN.");
-      setGeneratedPins((current) => ({ ...current, [player.player_tag]: result.pin as string }));
-      setMessage(`PIN gerado para ${player.name}. Entregue o código diretamente ao jogador.`);
+      setPlayerPins((current) => ({ ...current, [player.player_tag]: result.pin as string }));
+      setMessage(`PIN consultado para ${player.name}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao gerar PIN.");
     } finally {
