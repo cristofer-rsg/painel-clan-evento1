@@ -158,7 +158,7 @@ export default function ConvocacaoClient() {
 
   async function authenticatePlayer() {
     if (!selectedTag || !/^\d{8}$/.test(playerPin)) {
-      setMessage("Selecione seu jogador e informe o PIN de 8 dígitos.");
+      setMessage("Selecione seu jogador e informe o PIN de 6 dígitos.");
       return;
     }
     setBusy("pin-login");
