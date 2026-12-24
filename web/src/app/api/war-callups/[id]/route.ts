@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
-import { enforceWarCallupRateLimit, getPlayerSession, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
+import { enforceWarCallupRateLimit, getPlayerSession, getRequestIpHash, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       player_name: player.name,
       player_tag: player.player_tag,
       response,
-      ip_hash: null,
+      ip_hash: getRequestIpHash(request),
       updated_at: new Date().toISOString(),
     }, { onConflict: "callup_id,player_tag" });
     if (error) throw error;
