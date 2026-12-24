@@ -298,6 +298,8 @@ export default function ConvocacaoClient() {
           <label htmlFor="callup-player">Identifique seu jogador</label>
           <select id="callup-player" value={selectedTag} onChange={(event) => {
             setSelectedTag(event.target.value);
+            setPinAuthenticated(false);
+            setPlayerPin("");
             refresh(event.target.value).catch(() => setMessage("Não foi possível carregar sua resposta."));
           }}>
             <option value="">Selecione seu nome na lista</option>
