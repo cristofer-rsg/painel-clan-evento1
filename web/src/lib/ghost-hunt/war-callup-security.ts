@@ -86,11 +86,12 @@ export async function verifyPlayerPin(pin: string, salt: string, expectedHash: s
   return expected.length === derived.length && timingSafeEqual(derived, expected);
 }
 
-export async function createPlayerSession(playerTag: string) {
+export async function createPlayerSession(playerTag: string, credentialUpdatedAt: string) {
   return new SignJWT({ role: "player", playerTag })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer("ghost-hunt")
     .setAudience("ghost-hunt-war-callups")
+    .setClaim("credentialUpdatedAt", credentialUpdatedAt)
     .setIssuedAt()
     .setExpirationTime("30d")
     .sign(sessionKey());
@@ -104,8 +105,9 @@ export async function getPlayerSession(token?: string | null) {
       audience: "ghost-hunt-war-callups",
       algorithms: ["HS256"],
     });
-    if (payload.role !== "player" || typeof payload.playerTag !== "string") return null;
-    return { playerTag: payload.playerTag };
+    if (payload.role !== "player" || typeof payload.playerTag !== "string"
+      || typeof payload.credentialUpdatedAt !== "string") return null;
+    return { playerTag: payload.playerTag, credentialUpdatedAt: payload.credentialUpdatedAt };
   } catch {
     return null;
   }
