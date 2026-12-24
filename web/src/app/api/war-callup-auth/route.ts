@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const db = createSupabaseAdmin();
     const [{ data: player, error: playerError }, { data: credential, error: credentialError }] = await Promise.all([
       db.from("players").select("name,player_tag,active").eq("player_tag", playerTag).maybeSingle(),
-      db.from("war_callup_player_credentials").select("pin_salt,pin_hash").eq("player_tag", playerTag).maybeSingle(),
+      db.from("war_callup_player_credentials").select("pin_salt,pin_hash,updated_at").eq("player_tag", playerTag).maybeSingle(),
     ]);
     if (playerError || credentialError) throw playerError || credentialError;
     if (!player || player.active === false || !credential) {
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const valid = await verifyPlayerPin(pin, credential.pin_salt, credential.pin_hash);
     if (!valid) return NextResponse.json({ error: "PIN incorreto." }, { status: 401 });
 
-    const token = await createPlayerSession(playerTag);
+    const token = await createPlayerSession(playerTag, credential.updated_at);
     const response = NextResponse.json({ success: true, player: player.name });
     response.cookies.set(playerSessionCookie.name, token, playerSessionCookie);
     return response;
