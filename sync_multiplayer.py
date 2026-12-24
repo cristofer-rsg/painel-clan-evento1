@@ -36,6 +36,25 @@ def api_get(path):
     return payload["items"]
 
 
+def api_get_activity_summary(path):
+    request = urllib.request.Request(
+        f"{CLASHKING_API_URL}{path}",
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "GhostHunt-MultiplayerSync/2.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+        raise RuntimeError(f"Falha ao consultar activity-summary: {error}") from error
+
+    if not isinstance(payload, dict):
+        raise RuntimeError("Resposta inválida do activity-summary.")
+    return payload
+
+
 def normalize_battle_time(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("battleTime ausente ou inválido.")
@@ -88,10 +107,36 @@ def main():
     modes_seen = Counter()
     items_seen = 0
     invalid_items = 0
+    summaries_ok = 0
+    summaries_failed = 0
+    summary_farming_attacks = 0
+    summary_ranked_attacks = 0
+    summary_legend_attacks = 0
+    summary_days_with_attacks = 0
     for player in players:
         tag = player["player_tag"].strip().upper()
         encoded_tag = quote(tag, safe="")
         items = api_get(f"/player/{encoded_tag}/battlelog/history")
+
+        try:
+            summary = api_get_activity_summary(
+                f"/player/{encoded_tag}/activity-summary"
+            )
+            summaries_ok += 1
+            summary_farming_attacks += int(summary.get("farmingAttacks") or 0)
+            summary_ranked_attacks += int(summary.get("rankedAttacks") or 0)
+            summary_legend_attacks += int(summary.get("legendAttacks") or 0)
+            days = summary.get("days")
+            if isinstance(days, list):
+                summary_days_with_attacks += sum(
+                    1 for day in days
+                    if isinstance(day, dict) and any(
+                        int(day.get(key) or 0) > 0
+                        for key in ("farmingAttacks", "rankedAttacks", "legendAttacks")
+                    )
+                )
+        except (RuntimeError, TypeError, ValueError):
+            summaries_failed += 1
 
         items_seen += len(items)
         for battle in items:
@@ -143,6 +188,12 @@ def main():
     print(f"Registros brutos recebidos: {items_seen}")
     print(f"Distribuição de battleMode: {dict(sorted(modes_seen.items()))}")
     print(f"Registros não reconhecidos como objeto: {invalid_items}")
+    print(f"Activity-summary consultados com sucesso: {summaries_ok}")
+    print(f"Falhas no activity-summary: {summaries_failed}")
+    print(f"Total farmingAttacks (últimos 30 dias): {summary_farming_attacks}")
+    print(f"Total rankedAttacks (últimos 30 dias): {summary_ranked_attacks}")
+    print(f"Total legendAttacks (últimos 30 dias): {summary_legend_attacks}")
+    print(f"Dias com ataques observados (últimos 30 dias): {summary_days_with_attacks}")
     print(f"Batalhas farming recebidas: {battles_seen}")
     print(f"Batalhas novas registradas: {data.get('battles_created', 0)}")
     print(f"Dias de atividade criados: {data.get('activity_days_created', 0)}")
