@@ -333,8 +333,8 @@ export default function ConvocacaoClient() {
                 <span>{callup.myResponse ? `Sua resposta atual: ${responseLabels[callup.myResponse]}` : "Selecione uma opção para responder:"}</span>
                 <div className="callup-response-buttons">
                   <button className="yes" disabled={!selectedTag || !pinAuthenticated || busy === callup.id} onClick={() => respond(callup.id, "yes")}>Sim</button>
-                  <button className="no" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
-                  <button className="reserve" disabled={!selectedTag || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
+                  <button className="no" disabled={!selectedTag || !pinAuthenticated || busy === callup.id} onClick={() => respond(callup.id, "no")}>Não</button>
+                  <button className="reserve" disabled={!selectedTag || !pinAuthenticated || busy === callup.id} onClick={() => respond(callup.id, "reserve")}>Reserva</button>
                 </div>
               </>}
             </div>}
