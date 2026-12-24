@@ -56,7 +56,7 @@ export default async function PerformancePage({ searchParams }: Props) {
     ? [...baseRankedRows].sort((a, b) => {
         const aValue = sortBy === "activities" ? a.activities : sortBy === "active-days" ? a.activeDays : sortBy === "inactive-streak" ? a.inactiveStreakDays : a.inactiveDays;
         const bValue = sortBy === "activities" ? b.activities : sortBy === "active-days" ? b.activeDays : sortBy === "inactive-streak" ? b.inactiveStreakDays : b.inactiveDays;
-        return (sortBy === "inactive-streak" ? aValue - bValue : bValue - aValue) || b.totalPoints - a.totalPoints || a.player.localeCompare(b.player, "pt-BR");
+        return (sortOrder === "asc" ? aValue - bValue : bValue - aValue) || b.totalPoints - a.totalPoints || a.player.localeCompare(b.player, "pt-BR");
       })
     : baseRankedRows
   ).map((row, index) => ({ ...row, position: index + 1 }));
