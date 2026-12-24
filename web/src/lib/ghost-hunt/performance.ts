@@ -190,7 +190,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
           if (category === "guerras") {
             const warDay = bucket.warActivityByDay.get(day) ?? { stars: 0, detected: 0, bothAttacks: false };
             if (/^Fez [1-3] estrela/i.test(activity)) warDay.stars += 1;
-            else if (activity.startsWith("Ataque detectado pela sincronização")) warDay.detected += 1;
+            else if (activity.startsWith("Ataque detectado pela sincronização") || activity.startsWith("Ataque realizado — horário oficial:")) warDay.detected += 1;
             else if (activity === "Fez os dois ataques (+10)") warDay.bothAttacks = true;
             bucket.warActivityByDay.set(day, warDay);
           } else if (category === "liga dos clãs" && activity.startsWith("Realizou ataque ")) {
