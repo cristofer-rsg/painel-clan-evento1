@@ -53,6 +53,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
     if (!playerSession) return errorResponse("Identifique seu jogador com o PIN individual antes de responder.", 401);
     const playerTag = playerSession.playerTag;
+    const { data: currentCredential, error: credentialError } = await db.from("war_callup_player_credentials")
+      .select("updated_at").eq("player_tag", playerTag).maybeSingle();
+    if (credentialError) throw credentialError;
+    if (!currentCredential || currentCredential.updated_at !== playerSession.credentialUpdatedAt) {
+      return errorResponse("Seu PIN foi redefinido. Faça a identificação novamente.", 401);
+    }
     const response = body?.response;
     if (response !== "yes" && response !== "no" && response !== "reserve") {
       return errorResponse("Selecione uma resposta válida.", 400);
