@@ -87,11 +87,10 @@ export async function verifyPlayerPin(pin: string, salt: string, expectedHash: s
 }
 
 export async function createPlayerSession(playerTag: string, credentialHash: string) {
-  return new SignJWT({ role: "player", playerTag })
+  return new SignJWT({ role: "player", playerTag, credentialHash })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer("ghost-hunt")
     .setAudience("ghost-hunt-war-callups")
-    .setClaim("credentialHash", credentialHash)
     .setIssuedAt()
     .setExpirationTime("30d")
     .sign(sessionKey());
