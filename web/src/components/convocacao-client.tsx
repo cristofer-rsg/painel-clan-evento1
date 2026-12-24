@@ -151,7 +151,7 @@ export default function ConvocacaoClient() {
   }
 
   async function authenticatePlayer() {
-    if (!selectedTag || !/^\\d{8}$/.test(playerPin)) {
+    if (!selectedTag || !/^\d{8}$/.test(playerPin)) {
       setMessage("Selecione seu jogador e informe o PIN de 8 dígitos.");
       return;
     }
@@ -307,7 +307,7 @@ export default function ConvocacaoClient() {
           {selectedPlayer && <span className="callup-selected">Jogador selecionado: {selectedPlayer.name}</span>}
           {selectedPlayer && !pinAuthenticated && <div className="callup-player-pin">
             <label htmlFor="callup-player-pin">PIN individual (8 dígitos)</label>
-            <input id="callup-player-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={playerPin} onChange={(event) => setPlayerPin(event.target.value.replace(/\\D/g, "").slice(0, 8))} />
+            <input id="callup-player-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={playerPin} onChange={(event) => setPlayerPin(event.target.value.replace(/\D/g, "").slice(0, 8))} />
             <button type="button" disabled={busy === "pin-login" || playerPin.length !== 8} onClick={authenticatePlayer}>{busy === "pin-login" ? "Validando..." : "Confirmar identidade"}</button>
           </div>}
           {selectedPlayer && pinAuthenticated && <span className="callup-selected">Identidade confirmada pelo PIN.</span>}
