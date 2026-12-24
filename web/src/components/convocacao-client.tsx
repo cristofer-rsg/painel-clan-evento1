@@ -157,7 +157,7 @@ export default function ConvocacaoClient() {
   }
 
   async function authenticatePlayer() {
-    if (!selectedTag || !/^\d{8}$/.test(playerPin)) {
+    if (!selectedTag || !/^\d{6}$/.test(playerPin)) {
       setMessage("Selecione seu jogador e informe o PIN de 6 dígitos.");
       return;
     }
@@ -252,7 +252,8 @@ export default function ConvocacaoClient() {
                 const punishmentKey = `punishment:${player.player_tag}`;
                 return (
                   <div className="callup-access-row" key={player.player_tag}>
-                    <span className="callup-access-player-name"><b>{index + 1}.</b> {player.name}</span>\n                    <small className="callup-pin-value">PIN: <b>{playerPins[player.player_tag] ?? "Preparando..."}</b></small>
+                    <span className="callup-access-player-name"><b>{index + 1}.</b> {player.name}</span>
+                    <small className="callup-pin-value">PIN: <b>{playerPins[player.player_tag] ?? "Preparando..."}</b></small>
                     <div className="callup-access-actions">
                       <button type="button" className="callup-punishment-clear" disabled={busy === `pin:${player.player_tag}`} onClick={() => generatePlayerPin(player)}>
                         {busy === `pin:${player.player_tag}` ? "Consultando..." : "Consultar PIN"}
