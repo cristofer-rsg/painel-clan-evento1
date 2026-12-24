@@ -68,7 +68,8 @@ export async function getHistoryData(requestedMonth?: string): Promise<HistoryDa
     const { data: snapshotData, error: snapshotError } = await db.from("monthly_rankings").select("*").eq("month_key", month).order("position", { ascending: true });
     if (snapshotError) throw snapshotError;
     const bounds = rangeFor(month);
-    const events = await pages<EventRow>(db.from("events").select("id,player,category,activity,points,created_at").gte("created_at", bounds.start).lt("created_at", bounds.end).order("created_at", { ascending: false }));
+    const events = await pages<EventRow>(db.from("events").select("id,player,category,activity,points,created_at").or("category.is.null,category.neq.Multiplayer")
+      .gte("created_at", bounds.start).lt("created_at", bounds.end).order("created_at", { ascending: false }));
     if (snapshotData?.length) {
       const ranking = snapshotData.map(row => ({
         position: Number(row.position), player: row.player, eligible: row.eligible || "", whatsapp: row.whatsapp || "",
