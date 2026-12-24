@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
+import { enforceWarCallupRateLimit, getPlayerSession, getRequestIpHash, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -20,18 +20,6 @@ async function readBody(request: NextRequest): Promise<Record<string, unknown> |
   } catch {
     return null;
   }
-}
-
-function normalizeTag(value: string) {
-  return value.trim().toUpperCase().replace(/^([^#])/, "#$1");
-}
-
-function hashIp(request: NextRequest): string | null {
-  const secret = process.env.GHOST_HUNT_SESSION_SECRET;
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || request.headers.get("x-real-ip")?.trim();
-  if (!secret || !ip) return null;
-  return createHmac("sha256", secret).update(ip).digest("hex");
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
@@ -62,11 +50,24 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse("Esta convocação está encerrada.", 409);
     }
 
-    const playerTag = typeof body?.player_tag === "string" ? normalizeTag(body.player_tag) : "";
+    const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
+    if (!playerSession) return errorResponse("Identifique seu jogador com o PIN individual antes de responder.", 401);
+    const playerTag = playerSession.playerTag;
+    const { data: currentCredential, error: credentialError } = await db.from("war_callup_player_credentials")
+      .select("pin_hash").eq("player_tag", playerTag).maybeSingle();
+    if (credentialError) throw credentialError;
+    if (!currentCredential || currentCredential.pin_hash !== playerSession.credentialHash) {
+      return errorResponse("Seu PIN foi redefinido. Faça a identificação novamente.", 401);
+    }
     const response = body?.response;
-    if (!/^#[A-Z0-9]{3,15}$/.test(playerTag)) return errorResponse("Selecione um jogador válido.", 400);
     if (response !== "yes" && response !== "no" && response !== "reserve") {
       return errorResponse("Selecione uma resposta válida.", 400);
+    }
+    const rate = await enforceWarCallupRateLimit(request, playerTag, "respond");
+    if (!rate.allowed) {
+      return NextResponse.json({ error: "Muitas alterações de resposta. Aguarde antes de tentar novamente." }, {
+        status: 429, headers: { "Retry-After": String(rate.retryAfter) },
+      });
     }
 
     const { data: player, error: playerError } = await db.from("players")
@@ -86,13 +87,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse("Você está temporariamente suspenso das inscrições de guerra.", 403);
     }
 
-    const ipHash = hashIp(request);
     const { error } = await db.from("war_callup_responses").upsert({
       callup_id: id,
       player_name: player.name,
       player_tag: player.player_tag,
       response,
-      ip_hash: ipHash,
+      ip_hash: getRequestIpHash(request),
       updated_at: new Date().toISOString(),
     }, { onConflict: "callup_id,player_tag" });
     if (error) throw error;

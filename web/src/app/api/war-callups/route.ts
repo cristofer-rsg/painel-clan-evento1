@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
+import { getPlayerSession, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -42,24 +42,18 @@ async function isAdmin(request: NextRequest) {
   return isAdminSessionValid(request.cookies.get(adminSessionCookie.name)?.value);
 }
 
-function normalizeTag(value: string) {
-  return value.trim().toUpperCase().replace(/^([^#])/, "#$1");
-}
-
-function hashIp(request: NextRequest): string | null {
-  const secret = process.env.GHOST_HUNT_SESSION_SECRET;
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || request.headers.get("x-real-ip")?.trim();
-  if (!secret || !ip) return null;
-  return createHmac("sha256", secret).update(ip).digest("hex");
-}
-
 export async function GET(request: NextRequest) {
   try {
     const admin = await isAdmin(request);
-    const tagParam = request.nextUrl.searchParams.get("tag");
-    const normalizedTag = tagParam ? normalizeTag(tagParam) : null;
+    const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
     const db = createSupabaseAdmin();
+    let normalizedTag: string | null = null;
+    if (playerSession) {
+      const { data: credential, error: credentialError } = await db.from("war_callup_player_credentials")
+        .select("pin_hash").eq("player_tag", playerSession.playerTag).maybeSingle();
+      if (credentialError) throw credentialError;
+      if (credential?.pin_hash === playerSession.credentialHash) normalizedTag = playerSession.playerTag;
+    }
 
     const now = new Date().toISOString();
     const { error: expiryError } = await db.from("war_callups")
@@ -100,6 +94,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       isAdmin: admin,
+      authenticatedPlayerTag: validPlayer?.player_tag ?? null,
       players: eligiblePlayers.map(({ name, player_tag }) => ({ name, player_tag })),
       managedPlayers: admin ? players.map(({ name, player_tag }) => ({ name, player_tag })) : [],
       blockedPlayerTags,
