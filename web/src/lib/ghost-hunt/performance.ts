@@ -196,10 +196,8 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
           } else if (category === "liga dos clãs" && activity.startsWith("Realizou ataque ")) {
             bucket.activityKeys.add("league:" + day + ":" + activity);
             bucket.activeDays.add(day);
-          } else if (category === "raide de fim de semana" && activity.startsWith("RAIDE_AUTO:")) {
-            const raidAttackMatch = activity.match(/\\((\\d+)\\s+ataques?\\)/i) || activity.match(/(\\d+)\\s+ataques?/i);
-            const raidAttackCount = Math.max(1, Number(raidAttackMatch?.[1] || 1));
-            for (let attack = 0; attack < raidAttackCount; attack += 1) bucket.activityKeys.add("raid:" + event.id + ":" + attack);
+          } else if (category === "raide de fim de semana" && activity === "Ataque no Raide detectado pela API") {
+            bucket.activityKeys.add("raid:" + event.id);
             bucket.activeDays.add(day);
           } else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") {
             bucket.activityKeys.add("capital:" + event.id);
