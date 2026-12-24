@@ -131,6 +131,15 @@ export async function getDashboardData(monthOverride?: string): Promise<Dashboar
 
     const players = (playerData ?? []) as (Player & { eligible?: string | null })[];
     const competitors = players.filter((player) => isRankingEligible(player));
+    const penaltiesByPlayer = new Map<string, EventRow[]>();
+    for (const event of events) {
+      if (Number(event.points ?? 0) >= 0) continue;
+      const key = (event.player ?? "").trim().toLocaleLowerCase("pt-BR");
+      const bucket = penaltiesByPlayer.get(key) ?? [];
+      bucket.push(event);
+      penaltiesByPlayer.set(key, bucket);
+    }
+
     const ranking = competitors.map((player) => {
       const gamesRaw = Math.max(
         gamesByTag.get((player.player_tag ?? "").trim().toUpperCase()) ?? 0,
@@ -154,9 +163,7 @@ export async function getDashboardData(monthOverride?: string): Promise<Dashboar
         capitalCoins: calculated.capitalCoins,
         capitalPoints: calculated.capitalPoints,
         penalties: calculated.penalties,
-        penaltyDetails: events
-          .filter((event) => (event.player ?? "").trim().toLocaleLowerCase("pt-BR") === player.name.trim().toLocaleLowerCase("pt-BR")
-            && Number(event.points ?? 0) < 0)
+        penaltyDetails: (penaltiesByPlayer.get(player.name.trim().toLocaleLowerCase("pt-BR")) ?? [])
           .map((event) => ({
             category: event.category?.trim() || "Outros",
             description: (event.activity ?? "Motivo não informado")
