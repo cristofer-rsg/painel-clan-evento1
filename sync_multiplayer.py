@@ -3,37 +3,64 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 from supabase import create_client
 
-API_URL = "https://cocproxy.royaleapi.dev/v1"
+CLASHKING_API_URL = "https://api.clashk.ing/v2"
 
 
-def api_get(token, path):
+def api_get(path):
     request = urllib.request.Request(
-        f"{API_URL}{path}",
+        f"{CLASHKING_API_URL}{path}",
         headers={
-            "Authorization": f"Bearer {token}",
             "Accept": "application/json",
-            "User-Agent": "GhostHunt-MultiplayerSync/1.0",
+            "User-Agent": "GhostHunt-MultiplayerSync/2.0",
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(request, timeout=45) as response:
+            payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")
         raise RuntimeError(
-            f"Erro na API Clash of Clans ({error.code}) em {path}: {detail}"
+            f"Erro na API ClashKing ({error.code}) em {path}: {detail}"
         ) from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise RuntimeError(f"Falha de comunicação com a API ClashKing: {error}") from error
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        raise RuntimeError(f"Resposta inválida da API ClashKing em {path}.")
+    return payload["items"]
+
+
+def normalize_battle_time(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("battleTime ausente ou inválido.")
+
+    raw = value.strip()
+    for pattern in ("%Y%m%dT%H%M%S.%fZ", "%Y%m%dT%H%M%SZ"):
+        try:
+            parsed = datetime.strptime(raw, pattern).replace(tzinfo=timezone.utc)
+            return parsed.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        except ValueError:
+            continue
+
+    normalized = raw.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError as error:
+        raise ValueError(f"Formato battleTime não reconhecido: {raw}") from error
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).isoformat(timespec="microseconds").replace(
+        "+00:00", "Z"
+    )
 
 
 def main():
-    token = "".join(os.environ["CLASH_API_TOKEN"].split())
-    if len(token.split(".")) != 3:
-        raise RuntimeError("CLASH_API_TOKEN ausente ou inválido.")
-
     supabase_url = os.environ["SUPABASE_URL"].strip().rstrip("/")
     supabase_key = os.environ["SUPABASE_SECRET_KEY"].strip()
     if not supabase_url.startswith("https://") or not supabase_key:
@@ -56,25 +83,45 @@ def main():
         raise RuntimeError("Nenhum jogador ativo com tag cadastrado.")
 
     snapshot = []
+    battles_seen = 0
     for player in players:
         tag = player["player_tag"].strip().upper()
         encoded_tag = quote(tag, safe="")
-        profile = api_get(token, f"/players/{encoded_tag}")
-        returned_tag = str(profile.get("tag", "")).strip().upper()
-        attack_wins = profile.get("attackWins")
-        if returned_tag != tag:
-            raise RuntimeError(f"A API retornou uma tag divergente para {player['name']}.")
-        if not isinstance(attack_wins, int) or attack_wins < 0:
-            raise RuntimeError(f"attackWins inválido para {player['name']}.")
+        items = api_get(f"/player/{encoded_tag}/battlelog/history")
 
-        snapshot.append({
-            "player_tag": tag,
-            "player_name": player["name"],
-            "attack_wins": attack_wins,
-        })
+        for battle in items:
+            if not isinstance(battle, dict):
+                continue
+            if str(battle.get("battleMode", "")).strip().lower() != "farming":
+                continue
+
+            try:
+                stars = battle.get("stars")
+                destruction = battle.get("destructionPercentage")
+                if isinstance(stars, bool) or not isinstance(stars, int):
+                    raise ValueError("stars inválido.")
+                if isinstance(destruction, bool) or not isinstance(destruction, (int, float)):
+                    raise ValueError("destructionPercentage inválido.")
+                if not 0 <= stars <= 3 or not 0 <= destruction <= 100:
+                    raise ValueError("Estrelas ou destruição fora do intervalo.")
+                battle_time = normalize_battle_time(battle.get("battleTime"))
+            except (TypeError, ValueError) as error:
+                raise RuntimeError(
+                    f"Batalha farming inválida para {player['name']} ({tag}): {error}"
+                ) from error
+
+            snapshot.append({
+                "player_tag": tag,
+                "player_name": player["name"],
+                "battle_mode": "farming",
+                "battle_time": battle_time,
+                "stars": stars,
+                "destruction_percentage": destruction,
+            })
+            battles_seen += 1
 
     result = db.rpc(
-        "sync_multiplayer_attack_wins",
+        "sync_multiplayer_battle_history",
         {"p_snapshot": snapshot},
     ).execute()
 
@@ -82,12 +129,13 @@ def main():
     if isinstance(data, list) and data:
         data = data[0]
     if not isinstance(data, dict):
-        data = {}
+        raise RuntimeError("Resposta inválida da sincronização de batalhas no Supabase.")
 
-    print(f"Jogadores consultados: {len(snapshot)}")
-    print(f"Atividades de vitória registradas: {data.get('activities_created', 0)}")
-    print(f"Linhas de base criadas: {data.get('baselines_created', 0)}")
-    print(f"Contadores reiniciados: {data.get('counter_resets', 0)}")
+    print(f"Jogadores consultados: {len(players)}")
+    print(f"Batalhas farming recebidas: {battles_seen}")
+    print(f"Batalhas novas registradas: {data.get('battles_created', 0)}")
+    print(f"Dias de atividade criados: {data.get('activity_days_created', 0)}")
+    print(f"Registros ignorados: {data.get('records_ignored', 0)}")
     print("Sincronização do Multiplayer tradicional concluída.")
 
 
