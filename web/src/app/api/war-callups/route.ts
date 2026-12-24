@@ -46,8 +46,14 @@ export async function GET(request: NextRequest) {
   try {
     const admin = await isAdmin(request);
     const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
-    const normalizedTag = playerSession?.playerTag ?? null;
     const db = createSupabaseAdmin();
+    let normalizedTag: string | null = null;
+    if (playerSession) {
+      const { data: credential, error: credentialError } = await db.from("war_callup_player_credentials")
+        .select("updated_at").eq("player_tag", playerSession.playerTag).maybeSingle();
+      if (credentialError) throw credentialError;
+      if (credential?.updated_at === playerSession.credentialUpdatedAt) normalizedTag = playerSession.playerTag;
+    }
 
     const now = new Date().toISOString();
     const { error: expiryError } = await db.from("war_callups")
