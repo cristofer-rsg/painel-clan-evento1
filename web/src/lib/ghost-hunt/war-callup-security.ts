@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { SignJWT, jwtVerify } from "jose";
 import type { NextRequest } from "next/server";
@@ -74,10 +74,31 @@ export async function enforceWarCallupRateLimit(
 }
 
 export async function createPlayerPin() {
-  const pin = String(randomInt(10_000_000, 100_000_000));
+  const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const salt = randomBytes(16).toString("hex");
   const derived = await scrypt(pin, salt, 64) as Buffer;
-  return { pin, salt, pinHash: derived.toString("hex") };
+  return { pin, salt, pinHash: derived.toString("hex"), encryptedPin: encryptPlayerPin(pin) };
+}
+
+function pinEncryptionKey() {
+  const secret = process.env.GHOST_HUNT_SESSION_SECRET;
+  if (!secret || secret.length < 32) throw new Error("GHOST_HUNT_SESSION_SECRET inválido.");
+  return createHash("sha256").update(secret).update(":ghost-hunt-player-pin:v1").digest();
+}
+
+export function encryptPlayerPin(pin: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", pinEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(pin, "utf8"), cipher.final()]);
+  return [iv.toString("hex"), cipher.getAuthTag().toString("hex"), encrypted.toString("hex")].join(".");
+}
+
+export function decryptPlayerPin(value: string) {
+  const [ivHex, tagHex, encryptedHex] = value.split(".");
+  if (!ivHex || !tagHex || !encryptedHex) throw new Error("PIN criptografado inválido.");
+  const decipher = createDecipheriv("aes-256-gcm", pinEncryptionKey(), Buffer.from(ivHex, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  return Buffer.concat([decipher.update(Buffer.from(encryptedHex, "hex")), decipher.final()]).toString("utf8");
 }
 
 export async function verifyPlayerPin(pin: string, salt: string, expectedHash: string) {
