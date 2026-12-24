@@ -84,12 +84,8 @@ DROP TRIGGER IF EXISTS trg_record_clan_games_activity_delta
 ON public.clash_games_tracking;
 
 CREATE TRIGGER trg_record_clan_games_activity_delta
-AFTER INSERT OR UPDATE OF latest_value ON public.clash_games_tracking
+AFTER INSERT OR UPDATE ON public.clash_games_tracking
 FOR EACH ROW
-WHEN (
-  (TG_OP = 'INSERT' AND NEW.latest_value > NEW.baseline_value)
-  OR (TG_OP = 'UPDATE' AND NEW.latest_value > OLD.latest_value)
-)
 EXECUTE FUNCTION public.record_clan_games_activity_delta();
 
 REVOKE ALL ON FUNCTION public.record_clan_games_activity_delta() FROM PUBLIC, anon, authenticated;
