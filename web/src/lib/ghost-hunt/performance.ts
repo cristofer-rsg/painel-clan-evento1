@@ -5,7 +5,7 @@ import { calculatePlayerScore } from "@/lib/ghost-hunt/scoring";
 type Player = { name: string; player_tag: string | null; active: boolean | null; role: "leader" | "coLeader" | "elder" | "member" | null };
 type Stats = { month_key: string; player_tag: string | null; player: string | null; war_attacks: number | null; donations: number | null; clan_games_points: number | null };
 type ActivitySource = { source_key: string; player_tag: string | null; war_attacks: number | null; league_attacks: number | null; raid_attacks: number | null; updated_at: string | null };
-type EventRow = { player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null };
+type EventRow = { id: number; player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null };
 type MembershipEntry = { player_tag: string | null; player_name: string | null; entered_at: string | null };
 type FirstSeenEntry = { player_tag: string | null; player_name: string | null; first_seen_at: string | null };
 export type PerformanceRow = {
@@ -178,8 +178,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         else bucket.threeStarAttacks += 1;
       }
       const isAutomaticSnapshot =
-        (category === "doações" && activity.startsWith("TROPAS_DOADAS:")) ||
-        (category === "capital do clã" && activity === "Doação automática de Ouro da Capital");
+        (category === "doações" && activity.startsWith("TROPAS_DOADAS:"));
       const isWarEnrollmentOnly = category === "guerras" && activity === "Participou da guerra (+5)";
       if (!isWarEnrollmentOnly && points >= 0 && (category || activity) && event.created_at) {
         const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(event.created_at));
@@ -198,16 +197,18 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
             bucket.activityKeys.add("league:" + day + ":" + activity);
             bucket.activeDays.add(day);
           } else if (category === "raide de fim de semana" && activity.startsWith("RAIDE_AUTO:")) {
-            bucket.activityKeys.add("raid:" + activity.split("|")[0].trim());
+            const raidAttackMatch = activity.match(/\\((\\d+)\\s+ataques?\\)/i) || activity.match(/(\\d+)\\s+ataques?/i);
+            const raidAttackCount = Math.max(1, Number(raidAttackMatch?.[1] || 1));
+            for (let attack = 0; attack < raidAttackCount; attack += 1) bucket.activityKeys.add("raid:" + event.id + ":" + attack);
             bucket.activeDays.add(day);
           } else if (category === "capital do clã" && activity === "Doação automática de Ouro da Capital") {
-            bucket.activityKeys.add("capital:" + day);
+            bucket.activityKeys.add("capital:" + event.id);
             bucket.activeDays.add(day);
-          } else if (category === "doações" && activity === "Doação de tropas (atividade diária)") {
-            bucket.activityKeys.add("donations:" + day);
+          } else if (category === "doações" && activity === "Doação de tropas (alteração detectada pela API)") {
+            bucket.activityKeys.add("donations:" + event.id);
             bucket.activeDays.add(day);
-          } else if (category === "jogos do clã") {
-            bucket.activityKeys.add("games:" + monthKey);
+          } else if (category === "jogos do clã" && activity === "Atividade detectada pela API") {
+            bucket.activityKeys.add("games:" + event.id);
             bucket.activeDays.add(day);
           } else if (!isAutomaticSnapshot && category !== "doações") {
             bucket.activityKeys.add(category + ":" + day + ":" + activity);
