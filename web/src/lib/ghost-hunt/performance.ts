@@ -210,7 +210,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
           } else if (category === "jogos do clã" && activity === "Atividade detectada pela API") {
             bucket.activityKeys.add("games:" + event.id);
             bucket.activeDays.add(day);
-          } else if (!isAutomaticSnapshot && category !== "doações") {
+          } else if (!isAutomaticSnapshot && category !== "doações" && category !== "jogos do clã") {
             bucket.activityKeys.add(category + ":" + day + ":" + activity);
             bucket.activeDays.add(day);
           }
