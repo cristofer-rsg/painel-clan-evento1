@@ -28,7 +28,10 @@ function currentMonth() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).formatToParts(new Date());
   return (parts.find(p => p.type === "year")?.value || "2026") + "-" + (parts.find(p => p.type === "month")?.value || "01");
 }
-async function allRows<T>(query: any): Promise<T[]> {
+type PaginatedQuery<T> = {
+  range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+};
+async function allRows<T>(query: PaginatedQuery<T>): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await query.range(offset, offset + 999);
