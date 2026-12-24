@@ -22,6 +22,6 @@ WHERE t.month_key = to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM')
     WHERE upper(btrim(e.player_tag)) = upper(btrim(t.player_tag))
       AND e.category = 'Jogos do Clã'
       AND e.activity = 'Atividade detectada pela API'
-      AND (e.created_at AT TIME ZONE 'America/Sao_Paulo')::date =
-          (now() AT TIME ZONE 'America/Sao_Paulo')::date
+      AND e.created_at >= date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'
+      AND e.created_at < (date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') + interval '1 month') AT TIME ZONE 'America/Sao_Paulo'
   );
