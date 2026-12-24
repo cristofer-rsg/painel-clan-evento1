@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const valid = await verifyPlayerPin(pin, credential.pin_salt, credential.pin_hash);
     if (!valid) return NextResponse.json({ error: "PIN incorreto." }, { status: 401 });
 
-    const token = await createPlayerSession(playerTag, credential.updated_at);
+    const token = await createPlayerSession(playerTag, credential.pin_hash);
     const response = NextResponse.json({ success: true, player: player.name });
     response.cookies.set(playerSessionCookie.name, token, playerSessionCookie);
     return response;
