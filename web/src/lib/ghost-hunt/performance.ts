@@ -92,6 +92,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const [year, month] = monthKey.split("-").map(Number);
     const end = new Date((month === 12 ? year + 1 : year) + "-" + String(month === 12 ? 1 : month + 1).padStart(2, "0") + "-01T00:00:00-03:00");
     const events = await allRows<EventRow>(db.from("events").select("player,player_tag,category,activity,points,created_at")
+      .or("category.is.null,category.neq.Multiplayer")
       .gte("created_at", start.toISOString()).lt("created_at", end.toISOString()));
     // A sincronização pode gravar o mesmo evento mais de uma vez. Remove apenas
     // cópias com todos os campos de identidade iguais, preservando eventos distintos.
