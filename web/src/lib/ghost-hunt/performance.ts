@@ -285,7 +285,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         inactiveStreakDays += 1;
       }
       return {
-        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activityKeys.size, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays,
+        player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activityKeys.size - Array.from(raw.activityKeys).filter(activityKey => activityKey.startsWith("raid:")).length + Math.max(Array.from(raw.activityKeys).filter(activityKey => activityKey.startsWith("raid:")).length, stat?.raid_attacks == null ? raw.raidAttacks : Number(stat.raid_attacks)), activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays,
         starsTotal: raw.starsTotal, warStars: raw.warStars, leagueStars: raw.leagueStars, starAttacks: raw.starAttacks,
         oneStarAttacks: raw.oneStarAttacks, twoStarAttacks: raw.twoStarAttacks, threeStarAttacks: raw.threeStarAttacks, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: stat?.raid_attacks == null ? raw.raidAttacks : Number(stat.raid_attacks),
         donations, games, capital: raw.capital,
