@@ -3,7 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { calculatePlayerScore } from "@/lib/ghost-hunt/scoring";
 
 type Player = { name: string; player_tag: string | null; active: boolean | null; role: "leader" | "coLeader" | "elder" | "member" | null };
-type Stats = { month_key: string; player_tag: string | null; player: string | null; war_attacks: number | null; donations: number | null; clan_games_points: number | null };
+type Stats = { month_key: string; player_tag: string | null; player: string | null; war_attacks: number | null; raid_attacks: number | null; donations: number | null; clan_games_points: number | null };
 type ActivitySource = { source_key: string; player_tag: string | null; war_attacks: number | null; league_attacks: number | null; raid_attacks: number | null; updated_at: string | null };
 type EventRow = { id: number; player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null };
 type MembershipEntry = { player_tag: string | null; player_name: string | null; entered_at: string | null };
@@ -63,7 +63,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const monthKey = requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) && months.includes(requestedMonth)
       ? requestedMonth : fallbackMonth;
     const { data: statsData, error: statsError } = await db.from("player_monthly_stats")
-      .select("month_key,player_tag,player,war_attacks,donations,clan_games_points")
+      .select("month_key,player_tag,player,war_attacks,raid_attacks,donations,clan_games_points")
       .eq("month_key", monthKey);
     if (statsError) throw statsError;
     const stats = (statsData ?? []) as Stats[];
@@ -287,7 +287,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       return {
         player: player.name, tag: player.player_tag || "", role: player.role ?? null, lastWarAttacks: latestActivity?.war ?? null, lastLeagueAttacks: latestActivity?.league ?? null, lastRaidAttacks: latestActivity?.raid ?? null, activities: raw.activityKeys.size, activeDays, inactiveDays: Math.max(0, elapsedDays - activeDays), inactiveStreakDays,
         starsTotal: raw.starsTotal, warStars: raw.warStars, leagueStars: raw.leagueStars, starAttacks: raw.starAttacks,
-        oneStarAttacks: raw.oneStarAttacks, twoStarAttacks: raw.twoStarAttacks, threeStarAttacks: raw.threeStarAttacks, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: raw.raidAttacks,
+        oneStarAttacks: raw.oneStarAttacks, twoStarAttacks: raw.twoStarAttacks, threeStarAttacks: raw.threeStarAttacks, wars: stat?.war_attacks == null ? raw.warAttacks : Number(stat.war_attacks), league: raw.leagueAttacks, raid: stat?.raid_attacks == null ? raw.raidAttacks : Number(stat.raid_attacks),
         donations, games, capital: raw.capital,
         warsPoints, leaguePoints, raidPoints, donationsPoints, gamesPoints, capitalPoints,
         warsPercent: Math.round(warsPoints / 200 * 100), leaguePercent: Math.round(leaguePoints / 200 * 100),
