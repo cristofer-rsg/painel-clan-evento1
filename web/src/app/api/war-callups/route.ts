@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
-import { getPlayerSession, playerSessionCookie, playerSessionCookieOptions } from "@/lib/ghost-hunt/war-callup-security";
+import { getPlayerSession, playerSessionCookie, playerSessionCookieForTag, playerSessionCookieOptions } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,18 @@ async function isAdmin(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const admin = await isAdmin(request);
-    const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
+    const requestedTag = request.nextUrl.searchParams.get("tag")?.trim().toUpperCase() ?? "";
+    const selectedCookie = /^#[A-Z0-9]{3,15}$/.test(requestedTag)
+      ? playerSessionCookieForTag(requestedTag)
+      : playerSessionCookie;
+    const selectedToken = request.cookies.get(selectedCookie.name)?.value;
+    const legacyToken = request.cookies.get(playerSessionCookie.name)?.value;
+    const selectedSession = await getPlayerSession(selectedToken);
+    const legacySession = selectedSession ? null : await getPlayerSession(legacyToken);
+    const playerSession = selectedSession
+      ?? (legacySession && (!requestedTag || legacySession.playerTag === requestedTag) ? legacySession : null);
+    const activeCookie = selectedSession ? selectedCookie : playerSessionCookie;
+    const activeToken = selectedSession ? selectedToken : legacyToken;
     const db = createSupabaseAdmin();
     let normalizedTag: string | null = null;
     if (playerSession) {
@@ -118,8 +129,8 @@ export async function GET(request: NextRequest) {
         };
       }),
     });
-    if (validPlayer && playerSession) {
-      response.cookies.set(playerSessionCookie.name, request.cookies.get(playerSessionCookie.name)?.value ?? "", playerSessionCookieOptions(true));
+    if (validPlayer && playerSession && activeToken) {
+      response.cookies.set(activeCookie.name, activeToken, playerSessionCookieOptions(true));
     }
     return response;
   } catch {

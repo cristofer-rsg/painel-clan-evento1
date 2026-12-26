@@ -192,14 +192,18 @@ export default function ConvocacaoClient() {
     setBusy("forget-player");
     setMessage("");
     try {
-      const response = await fetch("/api/war-callup-auth", { method: "DELETE" });
+      const response = await fetch("/api/war-callup-auth", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_tag: selectedTag }),
+      });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível remover o jogador lembrado.");
       setSelectedTag("");
       setPinAuthenticated(false);
       setPlayerPin("");
       setRememberDevice(false);
-      setMessage("Jogador removido deste dispositivo.");
+      setMessage("Este jogador foi removido dos jogadores lembrados neste dispositivo.");
       await refresh("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao remover o jogador deste dispositivo.");
