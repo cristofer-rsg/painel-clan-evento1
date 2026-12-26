@@ -156,6 +156,6 @@ export function playerSessionCookieForTag(playerTag: string) {
 
 export function playerSessionCookieOptions(rememberDevice: boolean) {
   return rememberDevice
-    ? { ...playerSessionCookie, maxAge: PLAYER_COOKIE_MAX_AGE }
-    : playerSessionCookie;
+    ? { ...playerCookieBase, maxAge: PLAYER_COOKIE_MAX_AGE }
+    : playerCookieBase;
 }
