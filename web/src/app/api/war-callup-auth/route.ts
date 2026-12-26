@@ -4,6 +4,7 @@ import {
   createPlayerSession,
   enforceWarCallupRateLimit,
   playerSessionCookie,
+  playerSessionCookieForTag,
   playerSessionCookieOptions,
   verifyPlayerPin,
 } from "@/lib/ghost-hunt/war-callup-security";
@@ -47,7 +48,8 @@ export async function POST(request: NextRequest) {
 
     const token = await createPlayerSession(playerTag, credential.pin_hash, rememberDevice);
     const response = NextResponse.json({ success: true, player: player.name, remembered: rememberDevice });
-    response.cookies.set(playerSessionCookie.name, token, playerSessionCookieOptions(rememberDevice));
+    const sessionCookie = rememberDevice ? playerSessionCookieForTag(playerTag) : playerSessionCookie;
+    response.cookies.set(sessionCookie.name, token, playerSessionCookieOptions(rememberDevice));
     return response;
   } catch {
     return NextResponse.json({ error: "Não foi possível validar o PIN. Tente novamente." }, { status: 503 });
@@ -61,10 +63,22 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Origem não autorizada." }, { status: 403 });
   }
 
+  let playerTag = "";
+  try {
+    const body: unknown = await request.json();
+    if (body && typeof body === "object" && "player_tag" in body && typeof body.player_tag === "string") {
+      playerTag = body.player_tag.trim().toUpperCase();
+    }
+  } catch {
+    playerTag = "";
+  }
+
   const response = NextResponse.json({ success: true });
-  response.cookies.set(playerSessionCookie.name, "", {
-    ...playerSessionCookie,
-    maxAge: 0,
-  });
+  if (/^#[A-Z0-9]{3,15}$/.test(playerTag)) {
+    const sessionCookie = playerSessionCookieForTag(playerTag);
+    response.cookies.set(sessionCookie.name, "", { ...sessionCookie, maxAge: 0 });
+  } else {
+    response.cookies.set(playerSessionCookie.name, "", { ...playerSessionCookie, maxAge: 0 });
+  }
   return response;
 }
