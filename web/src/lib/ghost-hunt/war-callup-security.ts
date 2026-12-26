@@ -112,13 +112,13 @@ export async function createPlayerSession(
   credentialHash: string,
   rememberDevice: boolean,
 ) {
-  return new SignJWT({ role: "player", playerTag, credentialHash })
+  const session = new SignJWT({ role: "player", playerTag, credentialHash })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer("ghost-hunt")
     .setAudience("ghost-hunt-war-callups")
-    .setIssuedAt()
-    .setExpirationTime(rememberDevice ? undefined : "8h")
-    .sign(sessionKey());
+    .setIssuedAt();
+  if (!rememberDevice) session.setExpirationTime("8h");
+  return session.sign(sessionKey());
 }
 
 export async function getPlayerSession(token?: string | null) {
