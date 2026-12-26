@@ -19,8 +19,8 @@ export async function POST(request: NextRequest) {
     && typeof body.player_tag === "string" ? body.player_tag.trim().toUpperCase() : "";
   const pin = body && typeof body === "object" && "pin" in body
     && typeof body.pin === "string" ? body.pin.trim() : "";
-  const rememberDevice = body && typeof body === "object" && "remember_device" in body
-    && body.remember_device === true;
+  const rememberDevice = Boolean(body && typeof body === "object" && "remember_device" in body
+    && body.remember_device === true);
   if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || !/^\d{6}$/.test(pin)) {
     return NextResponse.json({ error: "Informe um jogador e um PIN de 6 dígitos." }, { status: 400 });
   }
