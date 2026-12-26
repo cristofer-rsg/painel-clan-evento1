@@ -175,7 +175,7 @@ export default function ConvocacaoClient() {
       setPinAuthenticated(true);
       setPlayerPin("");
       setMessage(rememberDevice
-        ? "Identidade confirmada e lembrada neste dispositivo por 30 dias."
+        ? "Identidade confirmada e lembrada neste dispositivo."
         : "Identidade confirmada nesta sessão do navegador.");
       await refresh(selectedTag);
     } catch (error) {
@@ -341,7 +341,7 @@ export default function ConvocacaoClient() {
           {selectedPlayer && !pinAuthenticated && <div className="callup-player-pin">
             <label htmlFor="callup-player-pin">PIN individual (6 dígitos)</label>
             <input id="callup-player-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={playerPin} onChange={(event) => setPlayerPin(event.target.value.replace(/\D/g, "").slice(0, 6))} />
-            <label className="callup-remember-device"><input type="checkbox" checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} /> Lembrar meu jogador neste dispositivo por 30 dias</label>
+            <label className="callup-remember-device"><input type="checkbox" checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} /> Lembrar meu jogador neste dispositivo</label>
             <button type="button" disabled={busy === "pin-login" || playerPin.length !== 6} onClick={authenticatePlayer}>{busy === "pin-login" ? "Validando..." : "Confirmar identidade"}</button>
           </div>}
           {selectedPlayer && pinAuthenticated && <>
