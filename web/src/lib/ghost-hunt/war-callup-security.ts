@@ -107,13 +107,17 @@ export async function verifyPlayerPin(pin: string, salt: string, expectedHash: s
   return expected.length === derived.length && timingSafeEqual(derived, expected);
 }
 
-export async function createPlayerSession(playerTag: string, credentialHash: string) {
+export async function createPlayerSession(
+  playerTag: string,
+  credentialHash: string,
+  rememberDevice: boolean,
+) {
   return new SignJWT({ role: "player", playerTag, credentialHash })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer("ghost-hunt")
     .setAudience("ghost-hunt-war-callups")
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime(rememberDevice ? "30d" : "8h")
     .sign(sessionKey());
 }
 
@@ -135,9 +139,14 @@ export async function getPlayerSession(token?: string | null) {
 
 export const playerSessionCookie = {
   name: PLAYER_COOKIE,
-  maxAge: PLAYER_SESSION_SECONDS,
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "strict" as const,
   path: "/",
 };
+
+export function playerSessionCookieOptions(rememberDevice: boolean) {
+  return rememberDevice
+    ? { ...playerSessionCookie, maxAge: PLAYER_SESSION_SECONDS }
+    : playerSessionCookie;
+}

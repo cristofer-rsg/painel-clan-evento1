@@ -35,6 +35,7 @@ export default function ConvocacaoClient() {
   const [data, setData] = useState<ApiData>({ isAdmin: false, authenticatedPlayerTag: null, players: [], managedPlayers: [], blockedPlayerTags: [], suspensions: [], callups: [] });
   const [selectedTag, setSelectedTag] = useState("");
   const [playerPin, setPlayerPin] = useState("");
+  const [rememberDevice, setRememberDevice] = useState(false);
   const [pinAuthenticated, setPinAuthenticated] = useState(false);
   const [playerPins, setPlayerPins] = useState<Record<string, string>>({});
   const [title, setTitle] = useState("Próxima guerra");
@@ -50,13 +51,14 @@ export default function ConvocacaoClient() {
     if (!response.ok) throw new Error("Não foi possível atualizar as convocações.");
     const result = await response.json() as ApiData;
     setData(result);
+    if (!tag && result.authenticatedPlayerTag) setSelectedTag(result.authenticatedPlayerTag);
     if (result.isAdmin) {
       const pinResponse = await fetch("/api/admin/war-callup-pins", { cache: "no-store" });
       if (!pinResponse.ok) throw new Error("Não foi possível carregar os PINs dos jogadores.");
       const pinResult = await pinResponse.json() as { pins: { player_tag: string; pin: string }[] };
       setPlayerPins(Object.fromEntries(pinResult.pins.map((item) => [item.player_tag, item.pin])));
     }
-    setPinAuthenticated(Boolean(result.authenticatedPlayerTag && result.authenticatedPlayerTag === tag));
+    setPinAuthenticated(Boolean(result.authenticatedPlayerTag && result.authenticatedPlayerTag === (tag || result.authenticatedPlayerTag)));
   }, [selectedTag]);
 
   useEffect(() => {
@@ -166,17 +168,39 @@ export default function ConvocacaoClient() {
     try {
       const response = await fetch("/api/war-callup-auth", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ player_tag: selectedTag, pin: playerPin }),
+        body: JSON.stringify({ player_tag: selectedTag, pin: playerPin, remember_device: rememberDevice }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível validar o PIN.");
       setPinAuthenticated(true);
       setPlayerPin("");
-      setMessage("Identidade confirmada. Você já pode responder às convocações.");
+      setMessage(rememberDevice
+        ? "Identidade confirmada e lembrada neste dispositivo por 30 dias."
+        : "Identidade confirmada nesta sessão do navegador.");
       await refresh(selectedTag);
     } catch (error) {
       setPinAuthenticated(false);
       setMessage(error instanceof Error ? error.message : "Erro ao validar PIN.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function forgetPlayerDevice() {
+    setBusy("forget-player");
+    setMessage("");
+    try {
+      const response = await fetch("/api/war-callup-auth", { method: "DELETE" });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível remover o jogador lembrado.");
+      setSelectedTag("");
+      setPinAuthenticated(false);
+      setPlayerPin("");
+      setRememberDevice(false);
+      setMessage("Jogador removido deste dispositivo.");
+      await refresh("");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao remover o jogador deste dispositivo.");
     } finally {
       setBusy("");
     }
@@ -317,9 +341,13 @@ export default function ConvocacaoClient() {
           {selectedPlayer && !pinAuthenticated && <div className="callup-player-pin">
             <label htmlFor="callup-player-pin">PIN individual (6 dígitos)</label>
             <input id="callup-player-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={playerPin} onChange={(event) => setPlayerPin(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <label className="callup-remember-device"><input type="checkbox" checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} /> Lembrar meu jogador neste dispositivo por 30 dias</label>
             <button type="button" disabled={busy === "pin-login" || playerPin.length !== 6} onClick={authenticatePlayer}>{busy === "pin-login" ? "Validando..." : "Confirmar identidade"}</button>
           </div>}
-          {selectedPlayer && pinAuthenticated && <span className="callup-selected">Identidade confirmada pelo PIN.</span>}
+          {selectedPlayer && pinAuthenticated && <>
+            <span className="callup-selected">Identidade confirmada pelo PIN.</span>
+            <button type="button" className="callup-punishment-clear" disabled={busy === "forget-player"} onClick={forgetPlayerDevice}>{busy === "forget-player" ? "Removendo..." : "Esquecer jogador neste dispositivo"}</button>
+          </>}
 
         </section>
 

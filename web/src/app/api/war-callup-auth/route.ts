@@ -4,6 +4,7 @@ import {
   createPlayerSession,
   enforceWarCallupRateLimit,
   playerSessionCookie,
+  playerSessionCookieOptions,
   verifyPlayerPin,
 } from "@/lib/ghost-hunt/war-callup-security";
 
@@ -18,6 +19,8 @@ export async function POST(request: NextRequest) {
     && typeof body.player_tag === "string" ? body.player_tag.trim().toUpperCase() : "";
   const pin = body && typeof body === "object" && "pin" in body
     && typeof body.pin === "string" ? body.pin.trim() : "";
+  const rememberDevice = Boolean(body && typeof body === "object" && "remember_device" in body
+    && body.remember_device === true);
   if (!/^#[A-Z0-9]{3,15}$/.test(playerTag) || !/^\d{6}$/.test(pin)) {
     return NextResponse.json({ error: "Informe um jogador e um PIN de 6 dígitos." }, { status: 400 });
   }
@@ -42,11 +45,26 @@ export async function POST(request: NextRequest) {
     const valid = await verifyPlayerPin(pin, credential.pin_salt, credential.pin_hash);
     if (!valid) return NextResponse.json({ error: "PIN incorreto." }, { status: 401 });
 
-    const token = await createPlayerSession(playerTag, credential.pin_hash);
-    const response = NextResponse.json({ success: true, player: player.name });
-    response.cookies.set(playerSessionCookie.name, token, playerSessionCookie);
+    const token = await createPlayerSession(playerTag, credential.pin_hash, rememberDevice);
+    const response = NextResponse.json({ success: true, player: player.name, remembered: rememberDevice });
+    response.cookies.set(playerSessionCookie.name, token, playerSessionCookieOptions(rememberDevice));
     return response;
   } catch {
     return NextResponse.json({ error: "Não foi possível validar o PIN. Tente novamente." }, { status: 503 });
   }
+}
+
+
+export async function DELETE(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "Origem não autorizada." }, { status: 403 });
+  }
+
+  const response = NextResponse.json({ success: true });
+  response.cookies.set(playerSessionCookie.name, "", {
+    ...playerSessionCookie,
+    maxAge: 0,
+  });
+  return response;
 }
