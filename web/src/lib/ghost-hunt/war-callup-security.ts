@@ -137,13 +137,22 @@ export async function getPlayerSession(token?: string | null) {
   }
 }
 
-export const playerSessionCookie = {
-  name: PLAYER_COOKIE,
+const playerCookieBase = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "strict" as const,
   path: "/",
 };
+
+export const playerSessionCookie = {
+  name: PLAYER_COOKIE,
+  ...playerCookieBase,
+};
+
+export function playerSessionCookieForTag(playerTag: string) {
+  const tagHash = createHash("sha256").update(playerTag.trim().toUpperCase()).digest("hex").slice(0, 32);
+  return { name: `${PLAYER_COOKIE}_${tagHash}`, ...playerCookieBase };
+}
 
 export function playerSessionCookieOptions(rememberDevice: boolean) {
   return rememberDevice
