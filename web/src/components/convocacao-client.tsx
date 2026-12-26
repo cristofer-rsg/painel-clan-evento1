@@ -58,7 +58,9 @@ export default function ConvocacaoClient() {
       const pinResult = await pinResponse.json() as { pins: { player_tag: string; pin: string }[] };
       setPlayerPins(Object.fromEntries(pinResult.pins.map((item) => [item.player_tag, item.pin])));
     }
-    setPinAuthenticated(Boolean(result.authenticatedPlayerTag && result.authenticatedPlayerTag === (tag || result.authenticatedPlayerTag)));
+    const authenticatedTag = result.authenticatedPlayerTag?.trim().toUpperCase();
+    const requestedTag = tag?.trim().toUpperCase();
+    setPinAuthenticated(Boolean(authenticatedTag && (!requestedTag || authenticatedTag === requestedTag)));
   }, [selectedTag]);
 
   useEffect(() => {
