@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
-import { getPlayerSession, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
+import { getPlayerSession, playerSessionCookie, playerSessionCookieOptions } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       ? players.find((player) => player.player_tag.trim().toUpperCase() === normalizedTag)
       : null;
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       isAdmin: admin,
       authenticatedPlayerTag: validPlayer?.player_tag ?? null,
       players: eligiblePlayers.map(({ name, player_tag }) => ({ name, player_tag })),
@@ -118,6 +118,10 @@ export async function GET(request: NextRequest) {
         };
       }),
     });
+    if (validPlayer && playerSession) {
+      response.cookies.set(playerSessionCookie.name, request.cookies.get(playerSessionCookie.name)?.value ?? "", playerSessionCookieOptions(true));
+    }
+    return response;
   } catch {
     return errorResponse("Não foi possível carregar as convocações.", 500);
   }
