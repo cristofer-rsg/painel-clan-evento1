@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server";
 
 const scrypt = promisify(scryptCallback);
 const PLAYER_COOKIE = "ghost_hunt_player";
-const PLAYER_SESSION_SECONDS = 60 * 60 * 24 * 30;
+const PLAYER_COOKIE_MAX_AGE = 60 * 60 * 24 * 400;
 const RATE_LIMIT_SCRIPT = `
 local first = redis.call("INCR", KEYS[1])
 if first == 1 then redis.call("EXPIRE", KEYS[1], ARGV[2]) end
@@ -117,7 +117,7 @@ export async function createPlayerSession(
     .setIssuer("ghost-hunt")
     .setAudience("ghost-hunt-war-callups")
     .setIssuedAt()
-    .setExpirationTime(rememberDevice ? "30d" : "8h")
+    .setExpirationTime(rememberDevice ? undefined : "8h")
     .sign(sessionKey());
 }
 
@@ -147,6 +147,6 @@ export const playerSessionCookie = {
 
 export function playerSessionCookieOptions(rememberDevice: boolean) {
   return rememberDevice
-    ? { ...playerSessionCookie, maxAge: PLAYER_SESSION_SECONDS }
+    ? { ...playerSessionCookie, maxAge: PLAYER_COOKIE_MAX_AGE }
     : playerSessionCookie;
 }
