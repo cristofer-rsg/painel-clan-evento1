@@ -182,8 +182,8 @@ export default async function PerformancePage({ searchParams }: Props) {
                 </div>)}
               </div>
               <div className="performance-activity-legend" aria-label="Legenda das atividades do dia">
-                <span className="legend-item-latest"><i className="legend-latest" /><strong>Verde:</strong> última atividade.</span>
-                <span className="legend-item-previous"><i className="legend-previous" /><strong>Amarelo:</strong> atividade anterior hoje.</span>
+                <span className="legend-item-latest"><i className="legend-latest" /><strong>Verde:</strong> atividades alteradas na mesma atualização.</span>
+                <span className="legend-item-previous"><i className="legend-previous" /><strong>Amarelo:</strong> atividades anteriores hoje.</span>
                 <span className="legend-item-none"><i className="legend-none" /><strong>Normal:</strong> sem atividade hoje.</span>
                 <small>As cores reiniciam diariamente; os totais mensais são preservados.</small>
               </div>
