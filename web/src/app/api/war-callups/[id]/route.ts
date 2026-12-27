@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminSessionCookie, isAdminSessionValid } from "@/lib/ghost-hunt/session";
-import { enforceWarCallupRateLimit, getPlayerSession, getRequestIpHash, playerSessionCookie } from "@/lib/ghost-hunt/war-callup-security";
+import { enforceWarCallupRateLimit, getPlayerSession, getRequestIpHash, playerSessionCookie, playerSessionCookieForTag } from "@/lib/ghost-hunt/war-callup-security";
 
 export const dynamic = "force-dynamic";
 
@@ -50,8 +50,23 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse("Esta convocação está encerrada.", 409);
     }
 
-    const playerSession = await getPlayerSession(request.cookies.get(playerSessionCookie.name)?.value);
-    if (!playerSession) return errorResponse("Identifique seu jogador com o PIN individual antes de responder.", 401);
+    const requestedTag = typeof body?.player_tag === "string"
+      ? body.player_tag.trim().toUpperCase()
+      : "";
+    if (!/^#[A-Z0-9]{3,15}$/.test(requestedTag)) {
+      return errorResponse("Selecione um jogador válido antes de responder.", 400);
+    }
+
+    const selectedCookie = playerSessionCookieForTag(requestedTag);
+    const selectedToken = request.cookies.get(selectedCookie.name)?.value;
+    const legacyToken = request.cookies.get(playerSessionCookie.name)?.value;
+    const selectedSession = await getPlayerSession(selectedToken);
+    const legacySession = selectedSession ? null : await getPlayerSession(legacyToken);
+    const playerSession = selectedSession
+      ?? (legacySession?.playerTag === requestedTag ? legacySession : null);
+    if (!playerSession || playerSession.playerTag !== requestedTag) {
+      return errorResponse("Identifique o jogador selecionado com o PIN individual antes de responder.", 401);
+    }
     const playerTag = playerSession.playerTag;
     const { data: currentCredential, error: credentialError } = await db.from("war_callup_player_credentials")
       .select("pin_hash").eq("player_tag", playerTag).maybeSingle();
