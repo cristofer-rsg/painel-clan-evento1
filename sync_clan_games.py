@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -137,9 +138,10 @@ def main():
 
     # Preserva o mecanismo automático original: ele detecta o início
     # dos Jogos do Clã e mantém o baseline individual da conquista.
+    sync_batch_id = str(uuid.uuid4())
     result = db.rpc(
         "auto_sync_clash_games",
-        {"p_month_key": month_key, "p_snapshot": snapshot},
+        {"p_month_key": month_key, "p_snapshot": snapshot, "p_sync_batch_id": sync_batch_id},
     ).execute()
     data = rpc_data(result)
 
