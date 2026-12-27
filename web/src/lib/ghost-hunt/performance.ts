@@ -284,11 +284,11 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const totalPoints = scoring.total;
       const index = Math.round(totalPoints / 10);
       const latestActivity = player.player_tag ? lastActivityByTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      const latestTodayActivityAt = Array.from(raw.todayActivityAt.values()).reduce((latest, value) => value.batchAt > latest ? value.batchAt : latest, "");
-      const latestBatchKeys = new Set(Array.from(raw.todayActivityAt.values()).filter(value => value.batchAt === latestTodayActivityAt).map(value => value.batchKey));
+      const latestTodayBatch = Array.from(raw.todayActivityAt.values()).reduce<{ batchKey: string; batchAt: string } | null>((latest, value) => !latest || value.batchAt > latest.batchAt ? value : latest, null);
+      const latestBatchKey = latestTodayBatch?.batchKey || "";
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        return [category, !value ? "none" : latestBatchKeys.has(value.batchKey) ? "latest" : "previous"];
+        return [category, !value ? "none" : value.batchKey === latestBatchKey ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
