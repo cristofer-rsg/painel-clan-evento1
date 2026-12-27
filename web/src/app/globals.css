@@ -1549,3 +1549,58 @@ body{
  .performance-activity-legend>small{font-size:7px}
  .performance-stars-compact{margin-top:9px;padding:8px}
 }
+
+
+/* Legenda diária vertical: amostras maiores e identificação com a cor correspondente. */
+.performance-activity-legend{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:9px;
+  padding:12px 14px;
+}
+.performance-activity-legend>span{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:36px;
+  color:#d8c9a8;
+  font-size:11px;
+  line-height:1.35;
+}
+.performance-activity-legend>span>i{
+  width:82px;
+  height:34px;
+  flex:0 0 82px;
+  border:2px solid;
+  border-radius:11px;
+}
+.performance-activity-legend .legend-latest{
+  border-color:#39c879;
+  background:linear-gradient(145deg,#087b43,#064b2c);
+  box-shadow:0 0 8px #24a45a33;
+}
+.performance-activity-legend .legend-previous{
+  border-color:#f0c400;
+  background:linear-gradient(145deg,#e8bd00,#a77d00);
+}
+.performance-activity-legend .legend-none{
+  border-color:#b7a17a;
+  background:linear-gradient(145deg,#a18b68,#796344);
+}
+.performance-activity-legend .legend-item-latest strong{color:#39d987}
+.performance-activity-legend .legend-item-previous strong{color:#f1c52f}
+.performance-activity-legend .legend-item-none strong{color:#c4ae87}
+.performance-activity-legend>small{
+  margin-top:3px;
+  padding-top:9px;
+  border-top:1px solid #8c6d3b;
+  font-size:9px;
+  line-height:1.4;
+}
+@media(max-width:560px){
+  .performance-activity-legend{gap:8px;padding:10px 12px}
+  .performance-activity-legend>span{font-size:10px;min-height:34px}
+  .performance-activity-legend>span>i{width:82px;height:34px;flex-basis:82px}
+  .performance-activity-legend>small{font-size:8px}
+}
