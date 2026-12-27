@@ -1624,8 +1624,8 @@ body{
   .performance-player-stat-tile{min-height:30px;padding:3px 5px;gap:2px}
   .performance-player-stat-tile b{font-size:13px}
   .performance-player-stat-tile small{font-size:9px}
-  .performance-activity-legend{gap:6px;padding:9px 10px;margin:6px 0}
-  .performance-activity-legend>span{min-height:31px;font-size:9px;gap:7px}
+  .performance-activity-legend{gap:2px;padding:7px 9px;margin:5px 0}
+  .performance-activity-legend>span{min-height:25px;font-size:9px;gap:6px}
   .performance-activity-legend>span>i{width:50px;height:29px;flex-basis:50px;border-radius:9px}
   .performance-activity-legend>small{padding-top:7px;font-size:7px}
   .performance-stars-compact{gap:5px;margin-top:7px;padding:7px}
