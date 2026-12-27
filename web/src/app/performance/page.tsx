@@ -7,6 +7,17 @@ type SearchValue = string | string[] | undefined;
 type Props = { searchParams: Promise<{ month?: SearchValue; q?: SearchValue; order?: SearchValue; sortBy?: SearchValue; event?: SearchValue; situation?: SearchValue; troops?: SearchValue; coins?: SearchValue }> };
 function firstParam(value: SearchValue): string { return Array.isArray(value) ? value[0] ?? "" : value ?? ""; }
 function fmt(value: number) { return new Intl.NumberFormat("pt-BR").format(value); }
+function inactiveStreakLabel(days: number) {
+  if (days >= 30) {
+    const months = Math.floor(days / 30);
+    return `Há ${months} ${months === 1 ? "mês" : "meses"} sem atividades`;
+  }
+  if (days >= 7) {
+    const weeks = Math.floor(days / 7);
+    return `Há ${weeks} ${weeks === 1 ? "semana" : "semanas"} sem atividades`;
+  }
+  return `Há ${days} ${days === 1 ? "dia" : "dias"} sem atividades`;
+}
 const metrics = [
   { key: "wars", label: "Guerras", max: 200, unit: "Ataques", pointsKey: "warsPoints", percentKey: "warsPercent" },
   { key: "league", label: "Liga", max: 200, unit: "Ataques", pointsKey: "leaguePoints", percentKey: "leaguePercent" },
@@ -163,7 +174,7 @@ export default async function PerformancePage({ searchParams }: Props) {
                 <article className="activity-counter-active"><span aria-hidden="true">✓</span><b>{fmt(row.activeDays)}</b><small>Dias com atividades</small></article>
                 <article className="activity-counter-inactive"><span aria-hidden="true">×</span><b>{fmt(row.inactiveDays)}</b><small>Dias sem atividades</small></article>
               </div>
-              <small className={row.inactiveStreakDays > 0 ? "performance-status penalty" : "performance-status active"}>{fmt(row.inactiveStreakDays)} Dias seguidos sem atividades</small>
+              <small className={row.inactiveStreakDays > 0 ? "performance-status penalty" : "performance-status active"}>{inactiveStreakLabel(row.inactiveStreakDays)}</small>
               <div className="performance-player-stats">
                 {metrics.map(metric => <div className="performance-player-stat-row" key={metric.key}>
                   <span className="performance-player-stat-label"><i aria-hidden="true">{metric.key === "wars" ? "⚔" : metric.key === "league" ? "🏆" : metric.key === "raid" ? "🛡" : metric.key === "donations" ? "👥" : metric.key === "games" ? "🎮" : "🏰"}</i>{metric.label}</span>
