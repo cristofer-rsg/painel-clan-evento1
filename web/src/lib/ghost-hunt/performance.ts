@@ -189,7 +189,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
           const highlightCategory = category === "guerras" && (/^Fez [1-3] estrela/i.test(activity) || activity.startsWith("Ataque detectado pela sincronização") || activity.startsWith("Ataque realizado — horário oficial:") || activity === "Fez os dois ataques (+10)") ? "wars"
             : category === "liga dos clãs" && activity.startsWith("Realizou ataque ") ? "league"
             : category === "raide de fim de semana" && activity === "Ataque no Raide detectado pela API" ? "raid"
-            : category === "doações" && (activity === "Doação de tropas (alteração detectada pela API)" || activity === "Doação de tropas (atividade diária)" || activity.startsWith("TROPAS_DOADAS:")) ? "donations"
+            : category === "doações" && (activity === "Doação de tropas (alteração detectada pela API)" || activity === "Doação de tropas (atividade diária)") ? "donations"
             : category === "jogos do clã" && activity === "Atividade detectada pela API" ? "games"
             : category === "capital do clã" && activity === "Doação automática de Ouro da Capital" ? "capital"
             : null;
