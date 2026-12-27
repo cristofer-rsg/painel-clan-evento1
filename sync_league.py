@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -42,6 +43,7 @@ def sync_capital_gold(db, token, players_by_tag):
     (baseline), sem lançar pontos retroativos. Consultas seguintes lançam
     somente a diferença positiva desde a última leitura.
     """
+    sync_batch_id = str(uuid.uuid4())
     synced = 0
     baseline = 0
     skipped = 0
@@ -68,6 +70,7 @@ def sync_capital_gold(db, token, players_by_tag):
                     "p_player_tag": tag,
                     "p_player": player["name"],
                     "p_total": int(total),
+                    "p_sync_batch_id": sync_batch_id,
                 },
             ).execute()
 
@@ -284,15 +287,16 @@ def main():
             "Sincronização da Liga incompleta; estatísticas mensais não foram "
             "atualizadas para evitar contagem parcial."
         )
+    league_sync_batch_id = str(uuid.uuid4())
     if all_stat_sources:
         stats_result = db.rpc("sync_player_monthly_stat_sources",
-                              {"p_sources": all_stat_sources}).execute()
+                              {"p_sources": all_stat_sources, "p_sync_batch_id": league_sync_batch_id}).execute()
         print(f"Registros de ataques da Liga sincronizados: {len(all_stat_sources)}")
         print(f"Resposta da estatística: {stats_result.data}")
     if not all_events:
         print("Nenhum evento de pontuação da Liga encontrado.")
         return
-    result = db.rpc("record_clash_league_events", {"p_events": all_events}).execute()
+    result = db.rpc("record_clash_league_events", {"p_events": all_events, "p_sync_batch_id": league_sync_batch_id}).execute()
     response = result.data or {}
     inserted = response.get("inserted", 0) if isinstance(response, dict) else 0
     skipped = response.get("skipped", 0) if isinstance(response, dict) else 0

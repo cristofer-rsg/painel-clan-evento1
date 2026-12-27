@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -101,9 +102,10 @@ def main():
         )
 
     month_key = datetime.now(TZ).strftime("%Y-%m")
+    sync_batch_id = str(uuid.uuid4())
     result = db.rpc(
         "sync_clash_donations",
-        {"p_month_key": month_key, "p_snapshot": snapshot},
+        {"p_month_key": month_key, "p_snapshot": snapshot, "p_sync_batch_id": sync_batch_id},
     ).execute()
 
     data = result.data or {}

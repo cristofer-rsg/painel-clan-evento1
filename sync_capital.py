@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import time
+import uuid
 import urllib.error
 import urllib.request
 from urllib.parse import quote
@@ -70,6 +71,7 @@ def main():
         time.sleep(0.12)
 
     db = create_client(supabase_url, supabase_key)
+    sync_batch_id = str(uuid.uuid4())
     synced = baselines = unchanged = 0
     for profile in profiles:
         result = db.rpc(
@@ -78,6 +80,7 @@ def main():
                 "p_player_tag": profile["tag"],
                 "p_player": profile["name"],
                 "p_total": profile["total"],
+                "p_sync_batch_id": sync_batch_id,
             },
         ).execute()
         payload = result.data

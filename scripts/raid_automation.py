@@ -2,6 +2,7 @@
 """Sincroniza ataques e lança pontos do Raide de forma automática e idempotente."""
 import os
 import sys
+import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import requests
@@ -78,7 +79,7 @@ def fetch_players():
     return players_by_tag
 
 
-def sync_raid_attack_stats(members, players_by_tag, month_key, weekend_key):
+def sync_raid_attack_stats(members, players_by_tag, month_key, weekend_key, sync_batch_id):
     sources, seen_tags = [], set()
     for member in members:
         tag = str(member.get("tag") or "").strip().upper()
@@ -99,12 +100,12 @@ def sync_raid_attack_stats(members, players_by_tag, month_key, weekend_key):
     if not sources:
         raise RuntimeError("Nenhum membro do Raide corresponde aos jogadores ativos cadastrados.")
     _, result = supabase_request("POST", "rpc/sync_player_monthly_stat_sources",
-                                 payload={"p_sources": sources})
+                                 payload={"p_sources": sources, "p_sync_batch_id": sync_batch_id})
     print(f"Fontes mensais sincronizadas: {len(sources)} | retorno: {result}")
     return len(sources)
 
 
-def award_raid_points(members, players_by_tag, weekend_key, month_key, weekend_label):
+def award_raid_points(members, players_by_tag, weekend_key, month_key, weekend_label, sync_batch_id):
     awards, unmatched, under_five = [], [], []
     for member in members:
         tag = str(member.get("tag") or "").strip().upper()
@@ -127,7 +128,7 @@ def award_raid_points(members, players_by_tag, weekend_key, month_key, weekend_l
         print("Nenhum jogador elegível ao +5 neste momento.")
         return {"awarded": [], "already": [], "capped": [], "unmatched": unmatched}
     _, result = supabase_request("POST", "rpc/apply_automatic_raid_points",
-                                 payload={"p_awards": awards})
+                                 payload={"p_awards": awards, "p_sync_batch_id": sync_batch_id})
     if isinstance(result, list) and result:
         result = result[0]
     if not isinstance(result, dict) or result.get("success") is not True:
@@ -162,8 +163,9 @@ def run():
     weekend_label = season_start.strftime("%d/%m/%Y")
     players = fetch_players()
     members = season.get("members") or []
-    synced = sync_raid_attack_stats(members, players, month_key, stats_anchor.isoformat())
-    result = award_raid_points(members, players, weekend_key, month_key, weekend_label)
+    sync_batch_id = str(uuid.uuid4())
+    synced = sync_raid_attack_stats(members, players, month_key, stats_anchor.isoformat(), sync_batch_id)
+    result = award_raid_points(members, players, weekend_key, month_key, weekend_label, sync_batch_id)
     print(f"Temporada: {weekend_label} | fechamento: {closing_date:%d/%m/%Y} | competência: {month_key} | estado: {season.get('state', 'desconhecido')}")
     print(f"Jogadores analisados: {len(members)} | fontes sincronizadas: {synced}")
     print(f"Resultado: {result}")

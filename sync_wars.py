@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 import json
 import os
 import sys
+import uuid
 import urllib.error
 import urllib.request
 from urllib.parse import quote
@@ -530,10 +531,11 @@ def main():
             "raid_attacks": 0,
         })
 
+    sync_batch_id = str(uuid.uuid4())
     if stat_sources:
         stats_result = db.rpc(
             "sync_player_monthly_stat_sources",
-            {"p_sources": stat_sources},
+            {"p_sources": stat_sources, "p_sync_batch_id": sync_batch_id},
         ).execute()
         print(
             "Jogadores com estatística de guerra sincronizada: "
@@ -561,7 +563,7 @@ def main():
 
     result = db.rpc(
         "record_clash_war_events",
-        {"p_events": events}
+        {"p_events": events, "p_sync_batch_id": sync_batch_id}
     ).execute()
 
     response = result.data or {}
