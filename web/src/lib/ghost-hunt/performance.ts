@@ -284,20 +284,17 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const totalPoints = scoring.total;
       const index = Math.round(totalPoints / 10);
       const latestActivity = player.player_tag ? lastActivityByTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      // Categorias alteradas na mesma rodada podem ser registradas com
-      // alguns segundos de diferença. Agrupa apenas registros próximos no tempo;
-      // esse intervalo não expira o destaque nem depende do relógio atual.
-      const latestActivityAt = Array.from(raw.todayActivityAt.values()).reduce(
-        (latest, value) => value.batchAt > latest ? value.batchAt : latest,
-        ""
+      // A cor é definida exclusivamente pelo lote em que a sincronização
+      // detectou a mudança de valor, nunca pelo horário da atividade na API.
+      // Todas as categorias alteradas no mesmo lote ficam verdes juntas.
+      const latestTodayBatch = Array.from(raw.todayActivityAt.values()).reduce<{ batchKey: string; batchAt: string } | null>(
+        (latest, value) => !latest || value.batchAt > latest.batchAt ? value : latest,
+        null
       );
-      const sameSyncRoundWindowMs = 2 * 60 * 1000;
+      const latestBatchKey = latestTodayBatch?.batchKey || "";
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        if (!value) return [category, "none"];
-        const isSameSyncRound = latestActivityAt !== ""
-          && new Date(latestActivityAt).getTime() - new Date(value.batchAt).getTime() <= sameSyncRoundWindowMs;
-        return [category, isSameSyncRound ? "latest" : "previous"];
+        return [category, !value ? "none" : value.batchKey === latestBatchKey ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
