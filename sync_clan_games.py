@@ -138,12 +138,14 @@ def main():
 
     # Preserva o mecanismo automático original: ele detecta o início
     # dos Jogos do Clã e mantém o baseline individual da conquista.
-    sync_batch_id = str(uuid.uuid4())
+    sync_batch_id = os.environ.get("SYNC_BATCH_ID", "").strip() or str(uuid.uuid4())
     result = db.rpc(
         "auto_sync_clash_games",
         {"p_month_key": month_key, "p_snapshot": snapshot, "p_sync_batch_id": sync_batch_id},
     ).execute()
     data = rpc_data(result)
+
+    print(f"Lote de sincronização: {sync_batch_id}")
 
     # Espelha points_earned somente depois da sincronização original.
     # A função SQL atualiza exclusivamente clan_games_points.

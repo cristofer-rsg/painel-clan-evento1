@@ -102,7 +102,7 @@ def main():
         )
 
     month_key = datetime.now(TZ).strftime("%Y-%m")
-    sync_batch_id = str(uuid.uuid4())
+    sync_batch_id = os.environ.get("SYNC_BATCH_ID", "").strip() or str(uuid.uuid4())
     result = db.rpc(
         "sync_clash_donations",
         {"p_month_key": month_key, "p_snapshot": snapshot, "p_sync_batch_id": sync_batch_id},
@@ -127,6 +127,7 @@ def main():
     if not isinstance(stats_data, dict):
         stats_data = {}
 
+    print(f"Lote de sincronização: {sync_batch_id}")
     print(f"Mês do ranking: {month_key}")
     print(f"Membros do clã consultados: {len(members)}")
     print(f"Jogadores sincronizados: {len(snapshot)}")
