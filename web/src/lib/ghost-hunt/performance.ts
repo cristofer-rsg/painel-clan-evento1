@@ -287,20 +287,19 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       // As automações do mesmo ciclo podem terminar com alguns segundos de diferença.
       // Considera verde toda atividade ainda dentro da janela da próxima execução
       // automática de sua categoria; sem nova detecção, ela passa a amarelo.
-      const highlightFreshnessMinutes = {
-        wars: 4,
-        league: 14,
-        raid: 59,
-        donations: 14,
-        games: 14,
-        capital: 59,
-      } as const;
-      const now = Date.now();
+      // O destaque não expira pelo relógio. A última categoria com mudança
+      // real permanece verde até outra categoria registrar uma nova mudança.
+      const latestActivity = Array.from(raw.todayActivityAt.entries()).reduce<
+        { category: keyof PerformanceRow["activityHighlights"]; batchAt: string } | null
+      >((latest, [category, value]) => {
+        if (!latest || value.batchAt > latest.batchAt) {
+          return { category, batchAt: value.batchAt };
+        }
+        return latest;
+      }, null);
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        if (!value) return [category, "none"];
-        const ageMinutes = Math.max(0, (now - new Date(value.batchAt).getTime()) / 60000);
-        return [category, ageMinutes <= highlightFreshnessMinutes[category] ? "latest" : "previous"];
+        return [category, !value ? "none" : latestActivity?.category === category ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
