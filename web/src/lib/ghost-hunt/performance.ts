@@ -284,23 +284,20 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const totalPoints = scoring.total;
       const index = Math.round(totalPoints / 10);
       const latestActivity = player.player_tag ? lastActivityByTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      // As automações do mesmo ciclo podem terminar com alguns segundos de diferença.
-      // Considera verde toda atividade ainda dentro da janela da próxima execução
-      // automática de sua categoria; sem nova detecção, ela passa a amarelo.
-      // O destaque não expira pelo relógio. A última categoria com mudança
-      // real permanece verde até outra categoria registrar uma nova mudança.
-      const latestActivityHighlight = Array.from(raw.todayActivityAt.entries()).reduce<
-        { category: keyof PerformanceRow["activityHighlights"]; batchAt: string } | null
-      >((latest, [category, value]) => {
-        const typedCategory = category as keyof PerformanceRow["activityHighlights"];
-        if (!latest || value.batchAt > latest.batchAt) {
-          return { category: typedCategory, batchAt: value.batchAt };
-        }
-        return latest;
-      }, null);
+      // Categorias alteradas na mesma rodada podem ser registradas com
+      // alguns segundos de diferença. Agrupa apenas registros próximos no tempo;
+      // esse intervalo não expira o destaque nem depende do relógio atual.
+      const latestActivityAt = Array.from(raw.todayActivityAt.values()).reduce(
+        (latest, value) => value.batchAt > latest ? value.batchAt : latest,
+        ""
+      );
+      const sameSyncRoundWindowMs = 2 * 60 * 1000;
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        return [category, !value ? "none" : latestActivityHighlight?.category === category ? "latest" : "previous"];
+        if (!value) return [category, "none"];
+        const isSameSyncRound = latestActivityAt !== ""
+          && new Date(latestActivityAt).getTime() - new Date(value.batchAt).getTime() <= sameSyncRoundWindowMs;
+        return [category, isSameSyncRound ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
