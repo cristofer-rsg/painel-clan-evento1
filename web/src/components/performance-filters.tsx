@@ -47,6 +47,8 @@ export default function PerformanceFilters({
   const [selectedCoinsValue, setSelectedCoinsValue] = useState(selectedCoins);
   const [selectedOrder, setSelectedOrder] = useState(order);
   const [selectedSortBy, setSelectedSortBy] = useState(sortBy);
+  const [showPerformanceFilters, setShowPerformanceFilters] = useState(false);
+  const [showActivityFilters, setShowActivityFilters] = useState(false);
 
   useEffect(() => {
     setSelectedMonth(monthKey);
@@ -127,7 +129,11 @@ export default function PerformanceFilters({
 
   return (
     <section className="performance-search">
-      <form className="performance-search-form" action="/performance" method="get">
+      <button className="performance-filter-toggle" type="button" aria-expanded={showPerformanceFilters} onClick={() => setShowPerformanceFilters((open) => !open)}>
+        <span>{showPerformanceFilters ? "Ocultar filtros de desempenho" : "Mostrar filtros de desempenho"}</span>
+        <span className="performance-filter-toggle-meta">{chips.length} {chips.length === 1 ? "critério ativo" : "critérios ativos"} · {showPerformanceFilters ? "−" : "+"}</span>
+      </button>
+      {showPerformanceFilters && <form className="performance-search-form" action="/performance" method="get">
         <div className="performance-filter-heading">
           <div>
             <span className="performance-filter-eyebrow">PESQUISA AVANÇADA</span>
@@ -218,9 +224,13 @@ export default function PerformanceFilters({
           <a className="performance-clear-button" href="/performance">Limpar pesquisa</a>
           <button className="performance-apply-button" type="submit">Aplicar Filtros de Desempenho</button>
         </div>
-      </form>
+      </form>}
 
-      <form className="performance-search-form performance-activity-filters" action="/performance" method="get">
+      <button className="performance-filter-toggle performance-activity-toggle" type="button" aria-expanded={showActivityFilters} onClick={() => setShowActivityFilters((open) => !open)}>
+        <span>{showActivityFilters ? "Ocultar filtros de atividades" : "Mostrar filtros de atividades"}</span>
+        <span className="performance-filter-toggle-meta">{sortBy !== "percentage" || order === "asc" ? "Ordenação personalizada" : "Padrão"} · {showActivityFilters ? "−" : "+"}</span>
+      </button>
+      {showActivityFilters && <form className="performance-search-form performance-activity-filters" action="/performance" method="get">
         <div className="performance-filter-heading">
           <div>
             <span className="performance-filter-eyebrow">ATIVIDADES</span>
@@ -260,7 +270,7 @@ export default function PerformanceFilters({
           <a className="performance-clear-button" href={`/performance?month=${encodeURIComponent(selectedMonth)}`}>Limpar atividades</a>
           <button className="performance-apply-button" type="submit">Aplicar Filtros de Atividades</button>
         </div>
-      </form>
+      </form>}
 
       {chips.length > 0 && (
         <div className="performance-applied">
