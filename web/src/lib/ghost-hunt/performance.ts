@@ -5,7 +5,7 @@ import { calculatePlayerScore } from "@/lib/ghost-hunt/scoring";
 type Player = { name: string; player_tag: string | null; active: boolean | null; role: "leader" | "coLeader" | "elder" | "member" | null };
 type Stats = { month_key: string; player_tag: string | null; player: string | null; war_attacks: number | null; raid_attacks: number | null; donations: number | null; clan_games_points: number | null };
 type ActivitySource = { source_key: string; player_tag: string | null; war_attacks: number | null; league_attacks: number | null; raid_attacks: number | null; updated_at: string | null };
-type EventRow = { id: number; player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null };
+type EventRow = { id: number; player: string | null; player_tag: string | null; category: string | null; activity: string | null; points: number | null; created_at: string | null; sync_batch_id: string | null };
 type MembershipEntry = { player_tag: string | null; player_name: string | null; entered_at: string | null };
 type FirstSeenEntry = { player_tag: string | null; player_name: string | null; first_seen_at: string | null };
 export type PerformanceRow = {
@@ -99,7 +99,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
     const start = new Date(monthKey + "-01T00:00:00-03:00");
     const [year, month] = monthKey.split("-").map(Number);
     const end = new Date((month === 12 ? year + 1 : year) + "-" + String(month === 12 ? 1 : month + 1).padStart(2, "0") + "-01T00:00:00-03:00");
-    const events = await allRows<EventRow>(db.from("events").select("id,player,player_tag,category,activity,points,created_at")
+    const events = await allRows<EventRow>(db.from("events").select("id,player,player_tag,category,activity,points,created_at,sync_batch_id")
       .or("category.is.null,category.neq.Multiplayer")
       .gte("created_at", start.toISOString()).lt("created_at", end.toISOString()));
     // A sincronização pode gravar o mesmo evento mais de uma vez. Remove apenas
@@ -156,14 +156,14 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       else tagsByName.set(nameKey, tag);
     }
     for (const nameKey of ambiguousNames) tagsByName.delete(nameKey);
-    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activityKeys: Set<string>; todayActivityAt: Map<string, string>; warActivityByDay: Map<string, { stars: number; detected: number; bothAttacks: boolean }>; activeDays: Set<string>; starsTotal: number; warStars: number; leagueStars: number; starAttacks: number; oneStarAttacks: number; twoStarAttacks: number; threeStarAttacks: number }>();
+    const rawByPlayer = new Map<string, { wars: number; warAttacks: number; league: number; leagueAttacks: number; raid: number; raidAttacks: number; donationsEvents: number; gamesEvents: number; capital: number; penalties: number; warsPenalties: number; leaguePenalties: number; otherPenalties: number; activityKeys: Set<string>; todayActivityAt: Map<string, { batchKey: string; batchAt: string }>; warActivityByDay: Map<string, { stars: number; detected: number; bothAttacks: boolean }>; activeDays: Set<string>; starsTotal: number; warStars: number; leagueStars: number; starAttacks: number; oneStarAttacks: number; twoStarAttacks: number; threeStarAttacks: number }>();
     for (const event of uniqueEvents) {
       const eventTag = (event.player_tag || "").trim().toUpperCase();
       const eventNameKey = (event.player || "").trim().toLocaleLowerCase("pt-BR");
       const resolvedTag = eventTag || tagsByName.get(eventNameKey) || "";
       const key = resolvedTag ? `tag:${resolvedTag}` : eventNameKey ? `name:${eventNameKey}` : "";
       if (!key) continue;
-      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), todayActivityAt: new Map<string, string>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
+      const bucket = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), todayActivityAt: new Map<string, { batchKey: string; batchAt: string }>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
       const points = Number(event.points || 0);
       const category = (event.category || "").trim().toLocaleLowerCase("pt-BR");
       const activity = (event.activity || "").trim();
@@ -189,13 +189,14 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
           const highlightCategory = category === "guerras" && (/^Fez [1-3] estrela/i.test(activity) || activity.startsWith("Ataque detectado pela sincronização") || activity.startsWith("Ataque realizado — horário oficial:") || activity === "Fez os dois ataques (+10)") ? "wars"
             : category === "liga dos clãs" && activity.startsWith("Realizou ataque ") ? "league"
             : category === "raide de fim de semana" && activity === "Ataque no Raide detectado pela API" ? "raid"
-            : category === "doações" && activity === "Doação de tropas (alteração detectada pela API)" ? "donations"
+            : category === "doações" && (activity === "Doação de tropas (alteração detectada pela API)" || activity === "Doação de tropas (atividade diária)") ? "donations"
             : category === "jogos do clã" && activity === "Atividade detectada pela API" ? "games"
             : category === "capital do clã" && activity === "Doação automática de Ouro da Capital" ? "capital"
             : null;
           if (highlightCategory) {
-            const previousAt = bucket.todayActivityAt.get(highlightCategory);
-            if (!previousAt || event.created_at > previousAt) bucket.todayActivityAt.set(highlightCategory, event.created_at);
+            const batchKey = event.sync_batch_id || `legacy:${event.created_at}`;
+            const previous = bucket.todayActivityAt.get(highlightCategory);
+            if (!previous || event.created_at > previous.batchAt) bucket.todayActivityAt.set(highlightCategory, { batchKey, batchAt: event.created_at });
           }
         }
         const tag = (event.player_tag || "").trim().toUpperCase();
@@ -283,10 +284,11 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const totalPoints = scoring.total;
       const index = Math.round(totalPoints / 10);
       const latestActivity = player.player_tag ? lastActivityByTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      const latestTodayActivityAt = Array.from(raw.todayActivityAt.values()).sort().at(-1) || "";
+      const latestTodayActivityAt = Array.from(raw.todayActivityAt.values()).reduce((latest, value) => value.batchAt > latest ? value.batchAt : latest, "");
+      const latestBatchKeys = new Set(Array.from(raw.todayActivityAt.values()).filter(value => value.batchAt === latestTodayActivityAt).map(value => value.batchKey));
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
-        const timestamp = raw.todayActivityAt.get(category);
-        return [category, !timestamp ? "none" : timestamp === latestTodayActivityAt ? "latest" : "previous"];
+        const value = raw.todayActivityAt.get(category);
+        return [category, !value ? "none" : latestBatchKeys.has(value.batchKey) ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
