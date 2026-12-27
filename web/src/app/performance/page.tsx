@@ -167,8 +167,14 @@ export default async function PerformancePage({ searchParams }: Props) {
               <div className="performance-player-stats">
                 {metrics.map(metric => <div className="performance-player-stat-row" key={metric.key}>
                   <span className="performance-player-stat-label"><i aria-hidden="true">{metric.key === "wars" ? "⚔" : metric.key === "league" ? "🏆" : metric.key === "raid" ? "🛡" : metric.key === "donations" ? "👥" : metric.key === "games" ? "🎮" : "🏰"}</i>{metric.label}</span>
-                  <strong className="performance-player-stat-tile"><b>{fmt(row[metric.key])}</b><small>{metric.key === "wars" || metric.key === "league" || metric.key === "raid" ? "Ataques" : metric.key === "donations" ? "Tropas" : metric.key === "capital" ? "Moedas" : "Pontos"}</small></strong>
+                  <strong className={`performance-player-stat-tile activity-highlight-${row.activityHighlights[metric.key]}`}><b>{fmt(row[metric.key])}</b><small>{metric.key === "wars" || metric.key === "league" || metric.key === "raid" ? "Ataques" : metric.key === "donations" ? "Tropas" : metric.key === "capital" ? "Moedas" : "Pontos"}</small></strong>
                 </div>)}
+              </div>
+              <div className="performance-activity-legend" aria-label="Legenda das atividades do dia">
+                <span><i className="legend-latest" />Verde: última atividade</span>
+                <span><i className="legend-previous" />Amarelo: atividade anterior hoje</span>
+                <span><i className="legend-none" />Normal: sem atividade hoje</span>
+                <small>As cores reiniciam diariamente; os totais mensais são preservados.</small>
               </div>
               {row.starAttacks > 0 && <section className="performance-stars-compact" aria-label="Análise de estrelas">
                 <div className="performance-stars-compact-head"><strong>⭐ Análise de Estrelas</strong><span>{fmt(row.starsTotal)} estrelas</span></div>
