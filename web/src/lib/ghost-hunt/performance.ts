@@ -289,17 +289,18 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       // automática de sua categoria; sem nova detecção, ela passa a amarelo.
       // O destaque não expira pelo relógio. A última categoria com mudança
       // real permanece verde até outra categoria registrar uma nova mudança.
-      const latestActivity = Array.from(raw.todayActivityAt.entries()).reduce<
+      const latestActivityHighlight = Array.from(raw.todayActivityAt.entries()).reduce<
         { category: keyof PerformanceRow["activityHighlights"]; batchAt: string } | null
       >((latest, [category, value]) => {
+        const typedCategory = category as keyof PerformanceRow["activityHighlights"];
         if (!latest || value.batchAt > latest.batchAt) {
-          return { category, batchAt: value.batchAt };
+          return { category: typedCategory, batchAt: value.batchAt };
         }
         return latest;
       }, null);
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        return [category, !value ? "none" : latestActivity?.category === category ? "latest" : "previous"];
+        return [category, !value ? "none" : latestActivityHighlight?.category === category ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
