@@ -291,10 +291,12 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
         (latest, value) => !latest || value.batchAt > latest.batchAt ? value : latest,
         null
       );
-      const latestBatchKey = latestTodayBatch?.batchKey || "";
+      const latestBatchAt = latestTodayBatch?.batchAt || "";
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        return [category, !value ? "none" : value.batchKey === latestBatchKey ? "latest" : "previous"];
+        const belongsToLatestUpdate = Boolean(value && latestBatchAt
+          && Math.abs(new Date(latestBatchAt).getTime() - new Date(value.batchAt).getTime()) <= 5 * 60 * 1000);
+        return [category, !value ? "none" : belongsToLatestUpdate ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
