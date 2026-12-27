@@ -284,11 +284,23 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const totalPoints = scoring.total;
       const index = Math.round(totalPoints / 10);
       const latestActivity = player.player_tag ? lastActivityByTag.get(player.player_tag.trim().toUpperCase()) : undefined;
-      const latestTodayBatch = Array.from(raw.todayActivityAt.values()).reduce<{ batchKey: string; batchAt: string } | null>((latest, value) => !latest || value.batchAt > latest.batchAt ? value : latest, null);
-      const latestBatchKey = latestTodayBatch?.batchKey || "";
+      // As automações do mesmo ciclo podem terminar com alguns segundos de diferença.
+      // Considera verde toda atividade ainda dentro da janela da próxima execução
+      // automática de sua categoria; sem nova detecção, ela passa a amarelo.
+      const highlightFreshnessMinutes = {
+        wars: 4,
+        league: 14,
+        raid: 59,
+        donations: 14,
+        games: 14,
+        capital: 59,
+      } as const;
+      const now = Date.now();
       const activityHighlights = Object.fromEntries((["wars", "league", "raid", "donations", "games", "capital"] as const).map(category => {
         const value = raw.todayActivityAt.get(category);
-        return [category, !value ? "none" : value.batchKey === latestBatchKey ? "latest" : "previous"];
+        if (!value) return [category, "none"];
+        const ageMinutes = Math.max(0, (now - new Date(value.batchAt).getTime()) / 60000);
+        return [category, ageMinutes <= highlightFreshnessMinutes[category] ? "latest" : "previous"];
       })) as PerformanceRow["activityHighlights"];
       const [monthYear, monthNumber] = monthKey.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
