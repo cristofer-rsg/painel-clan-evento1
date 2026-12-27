@@ -1604,3 +1604,33 @@ body{
   .performance-activity-legend>span>i{width:82px;height:34px;flex-basis:82px}
   .performance-activity-legend>small{font-size:8px}
 }
+
+
+/* Cartão de jogador mais compacto na tela de desempenho, preservando todos os indicadores. */
+@media(max-width:560px){
+  .performance-list{gap:7px}
+  .performance-card{padding:8px 9px}
+  .performance-card-head{margin-bottom:6px}
+  .performance-activity-counters{gap:5px;margin:7px 0 8px}
+  .performance-activity-counters article{min-height:72px;padding:6px 3px;gap:2px}
+  .performance-activity-counters article>span{font-size:15px}
+  .performance-activity-counters article>b{font-size:20px}
+  .performance-activity-counters article>small{font-size:7px;line-height:1.15}
+  .performance-status{margin-top:6px;line-height:1.2}
+  .performance-player-stats{gap:3px}
+  .performance-player-stat-row{padding:0;gap:4px}
+  .performance-player-stat-label{font-size:11px;gap:5px}
+  .performance-player-stat-label i{width:23px;height:23px;flex-basis:23px;font-size:17px}
+  .performance-player-stat-tile{min-height:30px;padding:3px 5px;gap:2px}
+  .performance-player-stat-tile b{font-size:13px}
+  .performance-player-stat-tile small{font-size:9px}
+  .performance-activity-legend{gap:6px;padding:9px 10px;margin:6px 0}
+  .performance-activity-legend>span{min-height:31px;font-size:9px;gap:7px}
+  .performance-activity-legend>span>i{width:70px;height:29px;flex-basis:70px;border-radius:9px}
+  .performance-activity-legend>small{padding-top:7px;font-size:7px}
+  .performance-stars-compact{gap:5px;margin-top:7px;padding:7px}
+  .performance-stars-compact-sources span,
+  .performance-stars-compact-distribution span{padding:4px 3px;font-size:8px}
+  .performance-stars-compact-sources b,
+  .performance-stars-compact-distribution b{font-size:10px}
+}
