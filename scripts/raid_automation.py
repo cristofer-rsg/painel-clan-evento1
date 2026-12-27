@@ -164,7 +164,8 @@ def run():
     players = fetch_players()
     members = season.get("members") or []
     synced = sync_raid_attack_stats(members, players, month_key, stats_anchor.isoformat())
-    result = award_raid_points(members, players, weekend_key, month_key, weekend_label)
+    sync_batch_id = str(uuid.uuid4())
+    result = award_raid_points(members, players, weekend_key, month_key, weekend_label, sync_batch_id)
     print(f"Temporada: {weekend_label} | fechamento: {closing_date:%d/%m/%Y} | competência: {month_key} | estado: {season.get('state', 'desconhecido')}")
     print(f"Jogadores analisados: {len(members)} | fontes sincronizadas: {synced}")
     print(f"Resultado: {result}")
