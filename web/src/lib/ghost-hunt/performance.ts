@@ -265,7 +265,7 @@ export async function getPerformanceData(requestedMonth?: string, useManualDonat
       const statByTag = player.player_tag ? byTag.get(player.player_tag.trim().toUpperCase()) : undefined;
       const statByName = byName.get(player.name.trim().toLocaleLowerCase("pt-BR"));
       const stat = statByTag || statByName;
-      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), todayActivityAt: new Map<string, string>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
+      const raw = rawByPlayer.get(key) ?? { wars: 0, warAttacks: 0, league: 0, leagueAttacks: 0, raid: 0, raidAttacks: 0, donationsEvents: 0, gamesEvents: 0, capital: 0, penalties: 0, warsPenalties: 0, leaguePenalties: 0, otherPenalties: 0, activityKeys: new Set<string>(), todayActivityAt: new Map<string, { batchKey: string; batchAt: string }>(), warActivityByDay: new Map(), activeDays: new Set<string>(), starsTotal: 0, warStars: 0, leagueStars: 0, starAttacks: 0, oneStarAttacks: 0, twoStarAttacks: 0, threeStarAttacks: 0 };
       const recordedDonations = Number(stat?.donations || 0);
       const donations = useManualDonationFallback && recordedDonations <= 0 ? raw.donationsEvents : recordedDonations;
       const games = Math.max(Number(statByTag?.clan_games_points || 0), Number(statByName?.clan_games_points || 0), raw.gamesEvents);
