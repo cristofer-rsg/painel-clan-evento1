@@ -1516,3 +1516,36 @@ body{
 .callup-player-pin input:not([type="checkbox"]){min-width:0;padding:11px;border:1px solid #6c5731;border-radius:8px;background:#0c1017;color:#fff;font-size:16px;letter-spacing:.2em}
 .callup-player-pin .callup-remember-device{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0;color:#cdbb98;font-size:11px;font-weight:600;letter-spacing:0}
 .callup-player-pin .callup-remember-device input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;margin:0;padding:0;accent-color:#c9a45c}
+
+
+/* Destaque diário das categorias de atividade no cartão de desempenho */
+.performance-player-stat-tile.activity-highlight-latest{
+  border-color:#39c879!important;
+  background:linear-gradient(145deg,#174b31,#10291e)!important;
+  box-shadow:inset 0 0 0 1px #39c87933,0 0 10px #24a45a22;
+}
+.performance-player-stat-tile.activity-highlight-latest b,
+.performance-player-stat-tile.activity-highlight-latest small{color:#91efb4!important}
+.performance-player-stat-tile.activity-highlight-previous{
+  border-color:#eab83e!important;
+  background:linear-gradient(145deg,#493713,#2b210e)!important;
+  box-shadow:inset 0 0 0 1px #eab83e33;
+}
+.performance-player-stat-tile.activity-highlight-previous b,
+.performance-player-stat-tile.activity-highlight-previous small{color:#ffdb7c!important}
+.performance-activity-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 10px;padding:8px 10px;border:1px solid #6c5731;border-radius:9px;background:#17130d}
+.performance-activity-legend>span{display:inline-flex;align-items:center;gap:5px;color:#d8c9a8;font-size:9px;line-height:1.25}
+.performance-activity-legend i{width:9px;height:9px;flex:0 0 9px;border-radius:3px}
+.performance-activity-legend .legend-latest{background:#39c879}
+.performance-activity-legend .legend-previous{background:#eab83e}
+.performance-activity-legend .legend-none{background:#a18b68}
+.performance-activity-legend>small{flex-basis:100%;color:#a99b80;font-size:8px;line-height:1.35}
+@media(max-width:560px){
+ .performance-player-stats{gap:5px}
+ .performance-player-stat-row{padding:1px 0;gap:5px}
+ .performance-player-stat-tile{min-height:34px;padding:4px 5px;gap:3px}
+ .performance-activity-legend{gap:5px 9px;margin:7px 0 8px;padding:7px 8px}
+ .performance-activity-legend>span{font-size:8px}
+ .performance-activity-legend>small{font-size:7px}
+ .performance-stars-compact{margin-top:9px;padding:8px}
+}
