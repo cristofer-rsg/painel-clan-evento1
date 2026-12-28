@@ -14,7 +14,8 @@ function inactiveStreakLabel(days: number) {
   }
   if (days >= 7) {
     const weeks = Math.floor(days / 7);
-    return `Há ${weeks} ${weeks === 1 ? "semana" : "semanas"} sem atividades`;
+    const hasExtraDays = days % 7 !== 0;
+    return `Há ${hasExtraDays ? "mais de " : ""}${weeks} ${weeks === 1 ? "semana" : "semanas"} sem atividades`;
   }
   return `Há ${days} ${days === 1 ? "dia" : "dias"} sem atividades`;
 }
